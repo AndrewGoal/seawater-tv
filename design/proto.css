@@ -1,0 +1,114 @@
+/* 石老人海水温度 TV 原型 — 1920x1080 1:1 */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 1920px; height: 1080px;
+  background: #04121c;
+  overflow: hidden;
+  font-family: "Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans CJK", sans-serif;
+  color: #eaf4ff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 严格竖向节奏：44 + 84 + 532 + 296 + 68 = 1024，留 56 余量 */
+.screen {
+  width: 1920px; height: 1080px;
+  padding: 44px 72px 0 72px;
+  background:
+    radial-gradient(1300px 760px at 8% 12%, #0e3049 0%, rgba(14,48,73,0) 58%),
+    radial-gradient(900px 620px at 92% 92%, #0a2436 0%, rgba(10,36,54,0) 62%),
+    #04121c;
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  height: 88px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.place { font-size: 50px; font-weight: 700; letter-spacing: 2px; color: #d3e8fb; }
+.place small { font-size: 38px; font-weight: 500; color: #7896b2; margin-left: 20px; letter-spacing: 0; }
+.clockbox { display: flex; align-items: baseline; gap: 24px; }
+.clock { font-size: 50px; font-weight: 700; color: #d3e8fb; }
+.date  { font-size: 38px; font-weight: 500; color: #7896b2; }
+
+/* ---------- 主区 ---------- */
+.main {
+  height: 520px; margin-top: 18px;
+  display: flex; align-items: center; gap: 48px;
+}
+
+.sea { flex: 0 0 auto; display: flex; flex-direction: column; }
+.sealabel { font-size: 54px; font-weight: 700; color: #8fb6d4; letter-spacing: 12px; }
+.seaval { display: flex; align-items: flex-start; line-height: 0.84; margin-top: 6px; }
+.seanum { font-size: 300px; font-weight: 700; color: #6fd3ff; letter-spacing: -8px; }
+.seaunit { font-size: 88px; font-weight: 700; color: #3f8fbd; margin: 30px 0 0 12px; }
+
+.badge {
+  margin-top: 26px; align-self: flex-start;
+  display: flex; align-items: center; gap: 20px;
+  padding: 14px 32px 18px 32px; border-radius: 20px;
+  font-size: 54px; font-weight: 700;
+  background: #ffb648; color: #241300;
+}
+.badge .sep { opacity: .3; font-weight: 400; }
+
+/* 右侧信息列 */
+.side {
+  flex: 1 1 auto;
+  display: flex; flex-direction: column; justify-content: center; gap: 26px;
+  border-left: 3px solid #16374e; padding-left: 52px; height: 100%;
+}
+.sidelabel { font-size: 42px; font-weight: 500; color: #8fb6d4; }
+.airnum { font-size: 132px; font-weight: 700; color: #ffc266; line-height: 1.0; }
+.hilo { font-size: 62px; font-weight: 700; line-height: 1.15; }
+.hilo .min { color: #7cc4ff; }
+.hilo .sep { color: #4b6d86; padding: 0 12px; font-weight: 400; }
+.hilo .max { color: #ffc266; }
+.note { font-size: 40px; font-weight: 500; color: #a9c6dd; letter-spacing: 1px; }
+
+/* ---------- 未来 8 天 ---------- */
+.days { height: 272px; display: flex; flex-direction: column; }
+.dayslabel {
+  font-size: 38px; font-weight: 700; color: #8fb6d4;
+  letter-spacing: 6px; margin-bottom: 12px;
+}
+.dayrow { flex: 1 1 auto; display: flex; gap: 16px; }
+.daycell {
+  flex: 1 1 0; min-width: 0;
+  border-radius: 18px; background: #0c2536;
+  border: 4px solid transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; padding: 8px 0 10px 0;
+}
+.daycell.today { background: #123c56; border-color: #d3e8fb; }
+.dayname { font-size: 38px; font-weight: 700; color: #9fc0da; }
+.daynum  { font-size: 76px; font-weight: 700; color: #6fd3ff; line-height: 1.1; }
+.daydelta { font-size: 30px; font-weight: 500; color: #7590a8; height: 36px; }
+.daycell.today .daydelta { color: #d3e8fb; }
+
+/* ---------- 页脚 ---------- */
+.foot {
+  height: 64px; display: flex; align-items: center; justify-content: space-between;
+  border-top: 2px solid #16374e;
+  font-size: 30px; font-weight: 400; color: #5f7f99;
+}
+
+/* ---------- 温度尺（变体 B） ---------- */
+.thermo { flex: 0 0 auto; display: flex; align-items: stretch; gap: 24px; height: 100%; padding: 6px 0; }
+.tbar {
+  position: relative; width: 104px;
+  border-radius: 52px; background: #0a2130;
+  border: 4px solid #1d4a66;
+}
+.tfill {
+  position: absolute; left: 8px; right: 8px; bottom: 0;
+  border-radius: 44px;
+  background: linear-gradient(to top, #2b74a8 0%, #6fd3ff 52%, #c2eeff 100%);
+}
+.tmark {
+  position: absolute; left: -22px; right: -22px; height: 9px;
+  background: #ffffff; border-radius: 5px;
+  box-shadow: 0 0 28px rgba(255,255,255,.95);
+}
+.tticks { position: relative; width: 74px; }
+.ttick { position: absolute; left: 0; font-size: 32px; font-weight: 500; color: #5f829c; line-height: 32px; height: 32px; }

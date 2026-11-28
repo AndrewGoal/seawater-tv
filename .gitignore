@@ -1,0 +1,14 @@
+# 构建产物
+/build/
+*.apk
+*.apk.idsig
+
+# 本机签名与电视地址
+keystore.jks
+.tv
+
+# 早期原型归档（不发布）
+/archive/
+
+*.log
+.DS_Store
