@@ -200,10 +200,10 @@
   line(716, yOf(D.sea), 918, yOf(D.sea), '#6fd3ff', 5, true);
 
   /* 最高 / 最低：横向进出的 S 弧，贴住色带上/下沿，不切进区间 */
-  const curve = (x0, y0, x1, y1, color, w = 4) => {
+  const curve = (x0, y0, x1, y1, side, color, w = 4) => {
     const d = x0 - x1;
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('d', `M ${x0} ${y0} C ${x0 - d * 0.42} ${y0}, ${x1 + d * 0.30} ${y1}, ${x1} ${y1}`);
+    p.setAttribute('d', `M ${x0} ${y0} C ${x0 - d * 0.50} ${y0}, ${x1} ${y1 + side * 46}, ${x1} ${y1}`);
     p.setAttribute('fill', 'none');
     p.setAttribute('stroke', color);
     p.setAttribute('stroke-width', w);
@@ -217,8 +217,8 @@
   const rowMax = document.getElementById('rowMax');
   const xStart = leftOf(rowNow) - 14;
   const rowFelt = document.getElementById('rowFelt');
-  curve(xStart, centerOf(rowMax), 1002, yOf(D.max), css(ramp(1)));
-  curve(xStart, centerOf(rowMin), 1002, yOf(D.min), css(ramp(0)));
+  curve(xStart, centerOf(rowMax), 960, yOf(D.max), -1, css(ramp(1)));
+  curve(xStart, centerOf(rowMin), 960, yOf(D.min), +1, css(ramp(0)));
   if (!FOCUS) {
     line(xStart, centerOf(rowNow),  1002, yOf(D.now),  css(ramp(tOf(D.now))), 4, true);
     line(xStart, centerOf(rowFelt), 1002, yOf(D.felt), css(ramp(tOf(D.felt), .42)), 4, true);

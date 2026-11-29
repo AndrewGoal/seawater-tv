@@ -275,12 +275,12 @@ public class BoardView extends View {
             if (vals[i] == null) continue;
             float y = yOf(vals[i]);
             float y1 = ROW_TOP + ROW_H * slot + ROW_H / 2f;
-            // 全部收在管右壁：最高/最低用弧线贴住色带上/下端，不穿进区间
-            float x2 = TUBE_X + TUBE_W;
+            // 最高/最低 收在管心（色带横向中心），弧线最后一小段沿色带边缘水平进入
+            float x2 = (i == 0 || i == 2) ? TUBE_X + TUBE_W / 2f : TUBE_X + TUBE_W;
             line.setColor(cols[i]);
             line.setStrokeWidth(4f);
             if (i == 0 || i == 2) {
-                leaderCurve(canvas, LIST_X - 26, y1, x2, y);
+                leaderCurve(canvas, LIST_X - 26, y1, x2, y, i == 0 ? -1f : 1f);
             } else {
                 canvas.drawLine(LIST_X - 26, y1, x2, y, line);
             }
@@ -288,12 +288,15 @@ public class BoardView extends View {
         }
     }
 
-    /** 最高/最低的引线：横向出发、横向收尾的 S 弧，贴住色带上/下端，不切进区间。 */
-    private void leaderCurve(Canvas canvas, float x0, float y0, float x1, float y1) {
+    /**
+     * 最高/最低的引线：起止点和直连时完全一样（文字左侧 → 区间横向中心），
+     * 中间从色带外侧绕进来，末端竖直落下，与区间的水平边界成 90°，全程不穿色带。
+     */
+    private void leaderCurve(Canvas canvas, float x0, float y0, float x1, float y1, float side) {
         float dx = x0 - x1;
         path.reset();
         path.moveTo(x0, y0);
-        path.cubicTo(x0 - dx * 0.42f, y0, x1 + dx * 0.30f, y1, x1, y1);
+        path.cubicTo(x0 - dx * 0.50f, y0, x1, y1 + side * 46f, x1, y1);
         canvas.drawPath(path, line);
     }
 
