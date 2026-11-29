@@ -275,13 +275,26 @@ public class BoardView extends View {
             if (vals[i] == null) continue;
             float y = yOf(vals[i]);
             float y1 = ROW_TOP + ROW_H * slot + ROW_H / 2f;
-            // 最高/最低 指向管子中线，其余指向管壁
-            float x2 = (i == 0 || i == 2) ? TUBE_X + TUBE_W / 2f : TUBE_X + TUBE_W;
+            // 全部收在管右壁：最高/最低用弧线贴住色带上/下端，不穿进区间
+            float x2 = TUBE_X + TUBE_W;
             line.setColor(cols[i]);
             line.setStrokeWidth(4f);
-            canvas.drawLine(LIST_X - 26, y1, x2, y, line);
+            if (i == 0 || i == 2) {
+                leaderCurve(canvas, LIST_X - 26, y1, x2, y);
+            } else {
+                canvas.drawLine(LIST_X - 26, y1, x2, y, line);
+            }
             if (today && (i == 1 || i == 3)) arrowHead(canvas, LIST_X - 26, y1, x2, y);   // 当前 / 体感
         }
+    }
+
+    /** 最高/最低的引线：横向出发、横向收尾的 S 弧，贴住色带上/下端，不切进区间。 */
+    private void leaderCurve(Canvas canvas, float x0, float y0, float x1, float y1) {
+        float dx = x0 - x1;
+        path.reset();
+        path.moveTo(x0, y0);
+        path.cubicTo(x0 - dx * 0.42f, y0, x1 + dx * 0.30f, y1, x1, y1);
+        canvas.drawPath(path, line);
     }
 
     /** 瘦长的开口箭头：只有两条倒钩，不填充。 */
