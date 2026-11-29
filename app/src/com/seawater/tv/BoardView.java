@@ -323,7 +323,7 @@ public class BoardView extends View {
         float cy = SEA_BLOCK_CY - 12f;
 
         float lw = text(canvas, "海水温度", SEA_X, cy - 155, 46, tfBold, C_LABEL, 0.26f, Paint.Align.LEFT);
-        if (!isToday() && data != null) {
+        if (data != null) {           // 今天也带上「· 今天」，和翻看其他日期时一致
             String day = data.dayLabel[focus];
             if (day != null && day.length() > 0) {
                 text(canvas, "· " + day, SEA_X + lw + 10, cy - 155, 38, tfMed, C_MUTED, 0.04f, Paint.Align.LEFT);
