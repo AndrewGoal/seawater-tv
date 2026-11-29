@@ -230,7 +230,9 @@ public class BoardView extends View {
                     + width("°C", 76, tfBold, 0) + 34;
             line.setColor(C_SEA);
             line.setStrokeWidth(5f);
-            canvas.drawLine(Math.max(x1, 700f), y, TUBE_X, y, line);
+            float x1c = Math.max(x1, 700f);
+            canvas.drawLine(x1c, y, TUBE_X, y, line);
+            arrowHead(canvas, x1c, y, TUBE_X, y);
         }
 
         Double[] vals = {data.airMax, data.airNow, data.airMin, data.airFelt};
@@ -246,7 +248,25 @@ public class BoardView extends View {
             line.setColor(cols[i]);
             line.setStrokeWidth(4f);
             canvas.drawLine(LIST_X - 26, y1, x2, y, line);
+            if (i == 1 || i == 3) arrowHead(canvas, LIST_X - 26, y1, x2, y);   // 当前 / 体感
         }
+    }
+
+    /** 瘦长的开口箭头：只有两条倒钩，不填充。 */
+    private void arrowHead(Canvas canvas, float x1, float y1, float x2, float y2) {
+        float dx = x2 - x1, dy = y2 - y1;
+        float len = (float) Math.hypot(dx, dy);
+        if (len < 1f) return;
+        float ux = dx / len, uy = dy / len;
+        final float barb = 40f;        // 倒钩长度
+        final float cos = 0.9613f;     // cos 16°
+        final float sin = 0.2756f;     // sin 16°
+        float bx1 = x2 - barb * (ux * cos + uy * sin);
+        float by1 = y2 - barb * (uy * cos - ux * sin);
+        float bx2 = x2 - barb * (ux * cos - uy * sin);
+        float by2 = y2 - barb * (uy * cos + ux * sin);
+        canvas.drawLine(x2, y2, bx1, by1, line);
+        canvas.drawLine(x2, y2, bx2, by2, line);
     }
 
     private void drawSea(Canvas canvas) {
