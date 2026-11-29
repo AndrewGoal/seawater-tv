@@ -68,6 +68,7 @@ public class BoardView extends View {
     static final int C_NA = 0xFF6F879C;
     static final int C_RULE = 0xFF16374E;
     static final int C_END = 0xFF55738C;
+    static final int C_HINT = 0xFF5F7F99;
     static final int C_BADGE_TX = 0xFFD6EFFF;
     static final int C_BADGE_BD = 0xFF2F7FB8;
 
@@ -76,6 +77,30 @@ public class BoardView extends View {
     private Snapshot data;
     private int state = STATE_READY;
     private boolean refreshing = false;
+    private int focus = 2;        // 0..7，2 = 今天
+
+    public void moveFocus(int delta) {
+        focus = (focus + delta + 8) % 8;
+        invalidate();
+    }
+
+    public void resetFocus() {
+        if (focus != 2) { focus = 2; invalidate(); }
+    }
+
+    private boolean isToday() { return focus == 2; }
+
+    private Double seaOfFocus() {
+        return data == null ? null : (isToday() ? data.seaNow : data.dayValue[focus]);
+    }
+
+    private Double maxOfFocus() {
+        return data == null ? null : (isToday() ? data.airMax : data.airMaxDay[focus]);
+    }
+
+    private Double minOfFocus() {
+        return data == null ? null : (isToday() ? data.airMin : data.airMinDay[focus]);
+    }
 
     private final float sx, sy;   // 缩放与居中偏移
 
@@ -193,9 +218,10 @@ public class BoardView extends View {
         p.setColor(C_TUBE_FILL);
         canvas.drawRoundRect(r, TUBE_R, TUBE_R, p);
 
-        // 今日气温跨度：热→冷渐变，两端浓、中间淡
-        if (data != null && data.hasAirRange()) {
-            float top = yOf(data.airMax), bot = yOf(data.airMin);
+        // 焦点日的气温跨度：热→冷渐变，两端浓、中间淡
+        Double dmax = maxOfFocus(), dmin = minOfFocus();
+        if (dmax != null && dmin != null && dmax > dmin) {
+            float top = yOf(dmax), bot = yOf(dmin);
             canvas.save();
             path.reset();
             path.addRoundRect(r, TUBE_R, TUBE_R, Path.Direction.CW);
@@ -224,9 +250,10 @@ public class BoardView extends View {
     private void drawLeaders(Canvas canvas) {
         if (data == null) return;
 
-        if (data.hasSea()) {
-            float y = yOf(data.seaNow);
-            float x1 = SEA_X + width(fmt1(data.seaNow), 240, tfBold, -0.025f)
+        Double sea = seaOfFocus();
+        if (sea != null) {
+            float y = yOf(sea);
+            float x1 = SEA_X + width(fmt1(sea), 240, tfBold, -0.025f)
                     + width("°C", 76, tfBold, 0) + 34;
             line.setColor(C_SEA);
             line.setStrokeWidth(5f);
@@ -235,11 +262,16 @@ public class BoardView extends View {
             arrowHead(canvas, x1c, y, TUBE_X, y);
         }
 
-        Double[] vals = {data.airMax, data.airNow, data.airMin, data.airFelt};
-        int[] cols = airColors();
+        boolean today = isToday();
+        Double[] vals = today
+                ? new Double[]{data.airMax, data.airNow, data.airMin, data.airFelt}
+                : new Double[]{maxOfFocus(), null, minOfFocus(), null};
+        int[] cols = today ? airColors() : new int[]{C_MAX, 0, C_MIN, 0};
         int[] order = rowOrder();
-        for (int slot = 0; slot < 4; slot++) {
-            int i = order[slot];
+        int n = today ? 4 : 2;
+        for (int s = 0; s < n; s++) {
+            int i = today ? order[s] : (s == 0 ? 0 : 2);
+            int slot = today ? s : (s == 0 ? 0 : 3);
             if (vals[i] == null) continue;
             float y = yOf(vals[i]);
             float y1 = ROW_TOP + ROW_H * slot + ROW_H / 2f;
@@ -248,7 +280,7 @@ public class BoardView extends View {
             line.setColor(cols[i]);
             line.setStrokeWidth(4f);
             canvas.drawLine(LIST_X - 26, y1, x2, y, line);
-            if (i == 1 || i == 3) arrowHead(canvas, LIST_X - 26, y1, x2, y);   // 当前 / 体感
+            if (today && (i == 1 || i == 3)) arrowHead(canvas, LIST_X - 26, y1, x2, y);   // 当前 / 体感
         }
     }
 
@@ -270,11 +302,17 @@ public class BoardView extends View {
     }
 
     private void drawSea(Canvas canvas) {
-        Double v = data == null ? null : data.seaNow;
+        Double v = seaOfFocus();
         // 整块纵向居中，不再跟着水位线上上下下（每天布局都稳定）
         float cy = SEA_BLOCK_CY - 12f;
 
-        text(canvas, "海水温度", SEA_X, cy - 155, 46, tfBold, C_LABEL, 0.26f, Paint.Align.LEFT);
+        float lw = text(canvas, "海水温度", SEA_X, cy - 155, 46, tfBold, C_LABEL, 0.26f, Paint.Align.LEFT);
+        if (!isToday() && data != null) {
+            String day = data.dayLabel[focus];
+            if (day != null && day.length() > 0) {
+                text(canvas, "· " + day, SEA_X + lw + 10, cy - 155, 38, tfMed, C_MUTED, 0.04f, Paint.Align.LEFT);
+            }
+        }
 
         if (v == null) {
             text(canvas, "暂无", SEA_X, cy, 120, tfBold, C_NA, 0, Paint.Align.LEFT);
@@ -284,8 +322,8 @@ public class BoardView extends View {
         float nw = text(canvas, fmt1(v), SEA_X, cy, 240, tfBold, C_SEA, -0.025f, Paint.Align.LEFT);
         text(canvas, "°C", SEA_X + nw + 14, cy + 22, 76, tfBold, C_UNIT, 0, Paint.Align.LEFT);
 
-        // 结论条：只讲关系，不做判断
-        if (data != null && data.airNow != null) {
+        // 结论条：只讲关系，不做判断；看其他天时隐藏
+        if (isToday() && data != null && data.airNow != null) {
             double diff = v - data.airNow;
             boolean warmer = diff >= 0;
             String head = warmer ? "比空气暖 " : "比空气冷 ";
@@ -309,16 +347,25 @@ public class BoardView extends View {
     }
 
     private void drawAirList(Canvas canvas) {
-        text(canvas, "今日气温", LIST_X, TITLE_CY, 44, tfMed, C_LABEL, 0.09f, Paint.Align.LEFT);
+        boolean today = isToday();
+        String title = "今日气温";
+        if (!today && data != null) {
+            String date = data.dayDate[focus] != null ? data.dayDate[focus] : data.dayLabel[focus];
+            if (date != null && date.length() > 0) title = date + " 气温";
+        }
+        text(canvas, title, LIST_X, TITLE_CY, 44, tfMed, C_LABEL, 0.09f, Paint.Align.LEFT);
 
         String[] keys = {"最高", "当前", "最低", "体感"};
         Double[] vals = data == null ? new Double[4]
-                : new Double[]{data.airMax, data.airNow, data.airMin, data.airFelt};
-        int[] cols = airColors();
+                : (today ? new Double[]{data.airMax, data.airNow, data.airMin, data.airFelt}
+                         : new Double[]{maxOfFocus(), null, minOfFocus(), null});
+        int[] cols = today ? airColors() : new int[]{C_MAX, 0, C_MIN, 0};
         int[] order = rowOrder();
+        int n = today ? 4 : 2;
 
-        for (int slot = 0; slot < 4; slot++) {
-            int i = order[slot];
+        for (int s = 0; s < n; s++) {
+            int i = today ? order[s] : (s == 0 ? 0 : 2);
+            int slot = today ? s : (s == 0 ? 0 : 3);
             float cy = ROW_TOP + ROW_H * slot + ROW_H / 2f;
             text(canvas, keys[i], LIST_X, cy, 40, tfReg, C_DIM, 0, Paint.Align.LEFT);
             if (vals[i] == null) {
@@ -369,6 +416,8 @@ public class BoardView extends View {
             text(canvas, data.trendText, 72 + tw + 18, DAY_TITLE_CY + 2, 34, tfMed,
                     C_MUTED, 0, Paint.Align.LEFT);
         }
+        text(canvas, "左右键 前一天/后一天 · 确认键 刷新 · 返回 退出",
+                1848, DAY_TITLE_CY, 28, tfReg, C_HINT, 0, Paint.Align.RIGHT);
 
         for (int i = 0; i < 8; i++) {
             float x = 72 + i * (CELL_W + CELL_GAP);
@@ -378,7 +427,7 @@ public class BoardView extends View {
             p.setStyle(Paint.Style.FILL);
             p.setColor(today ? C_CARD_TODAY : C_CARD);
             canvas.drawRoundRect(r, 18, 18, p);
-            if (today) {
+            if (i == focus) {          // 焦点框：今天也靠这个框，避免两个高亮
                 line.setColor(0xFFD3E8FB);
                 line.setStrokeWidth(4f);
                 canvas.drawRoundRect(r, 18, 18, line);

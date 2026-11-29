@@ -32,7 +32,7 @@ public class Api {
             "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON
             + "&current=temperature_2m,apparent_temperature,wind_speed_10m"
             + "&daily=temperature_2m_max,temperature_2m_min"
-            + "&forecast_days=3&timezone=Asia%2FShanghai";
+            + "&past_days=2&forecast_days=6&timezone=Asia%2FShanghai";
 
     public static String fetchMarine() throws Exception { return get(MARINE); }
     public static String fetchAir() throws Exception { return get(AIR); }
@@ -110,6 +110,7 @@ public class Api {
             if (di < 0 || di >= dates.size()) { s.dayLabel[k] = ""; s.dayValue[k] = null; continue; }
             String date = dates.get(di);
             s.dayLabel[k] = label(ti, di, date);
+            s.dayDate[k] = monthDay(date);
             s.dayValue[k] = dailyValue(byDay.get(date));
         }
 
@@ -163,11 +164,42 @@ public class Api {
             if (w != null) s.windText = w >= 30 ? "风大" : (w >= 15 ? "有风" : "微风");
         }
         JSONObject daily = root.optJSONObject("daily");
-        if (daily != null) {
-            JSONArray mx = daily.optJSONArray("temperature_2m_max");
-            JSONArray mn = daily.optJSONArray("temperature_2m_min");
-            if (mx != null && mx.length() > 0 && !mx.isNull(0)) s.airMax = round1(mx.optDouble(0));
-            if (mn != null && mn.length() > 0 && !mn.isNull(0)) s.airMin = round1(mn.optDouble(0));
+        if (daily == null) return;
+        JSONArray times = daily.optJSONArray("time");
+        if (times == null) return;
+        JSONArray mx = daily.optJSONArray("temperature_2m_max");
+        JSONArray mn = daily.optJSONArray("temperature_2m_min");
+
+        // 和海水一样按日期对齐，旧缓存只有 3 天也不会错位
+        String today = DAY_FMT.format(new Date());
+        int ti = -1;
+        for (int i = 0; i < times.length(); i++) {
+            if (today.equals(times.optString(i, ""))) { ti = i; break; }
+        }
+        if (ti < 0) ti = Math.min(2, times.length() - 1);
+
+        for (int k = 0; k < 8; k++) {
+            int di = ti - 2 + k;
+            if (di < 0 || di >= times.length()) continue;
+            s.airMaxDay[k] = at(mx, di);
+            s.airMinDay[k] = at(mn, di);
+        }
+        s.airMax = s.airMaxDay[2];
+        s.airMin = s.airMinDay[2];
+    }
+
+    private static Double at(JSONArray a, int i) {
+        if (a == null || i < 0 || i >= a.length() || a.isNull(i)) return null;
+        return round1(a.optDouble(i));
+    }
+
+    /** 2026-11-30 -> 11月30日 */
+    private static String monthDay(String iso) {
+        try {
+            return Integer.parseInt(iso.substring(5, 7)) + "月"
+                    + Integer.parseInt(iso.substring(8, 10)) + "日";
+        } catch (Exception e) {
+            return iso;
         }
     }
 

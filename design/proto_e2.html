@@ -9,6 +9,7 @@
   /* 海水块：数字中线对准水位线 */
   .sea-block { position: absolute; left: 98px; z-index: 10; width: 640px; }
   .sealabel { font-size: 46px; letter-spacing: 12px; margin: -20px 0 2px 6px; }
+  .sealabel .suffix { font-size: 38px; font-weight: 500; color: #7896b2; letter-spacing: 0; margin-left: 10px; }
   .seaval { display: flex; align-items: center; line-height: 0.84; }
   .seanum { font-size: 240px; font-weight: 700; color: #6fd3ff; letter-spacing: -6px; }
   .seaunit { font-size: 76px; font-weight: 700; color: #3f8fbd; margin-left: 14px; margin-top: 14px; }
@@ -55,6 +56,8 @@
   }
   .dayslabel { display: flex; align-items: baseline; gap: 16px; }
   .dayslabel em { font-style: normal; font-weight: 500; font-size: 34px; color: #5f7f99; letter-spacing: 0; }
+  .dayslabel .hint { margin-left: auto; font-size: 28px; font-weight: 400; color: #5f7f99; letter-spacing: 0; }
+  body.focus .badge, body.focus .row.now, body.focus .row.felt { visibility: hidden; }
   .foot div { white-space: nowrap; }
   .rule { height: 2px; background: #16374e; margin: 0 0 14px 0; }
 </style>
@@ -71,7 +74,7 @@
     <svg id="diagram" width="1920" height="716" viewBox="0 0 1920 716"></svg>
 
     <div class="sea-block" id="seaBlock">
-      <div class="sealabel">海水温度</div>
+      <div class="sealabel">海水温度<span class="suffix" id="seaSuffix"></span></div>
       <div class="seaval"><span class="seanum">14.7</span><span class="seaunit">°C</span></div>
       <div class="badge">比空气暖 <b>8.7°</b></div>
     </div>
@@ -95,11 +98,11 @@
   <div class="rule"></div>
 
   <div class="days">
-    <div class="dayslabel">最近 8 天 海水温度<em>在降温：5 天后约低 1.2°</em></div>
+    <div class="dayslabel">最近 8 天 海水温度<em>在降温：5 天后约低 1.2°</em><span class="hint">左右键 前一天/后一天 · 确认键 刷新 · 返回 退出</span></div>
     <div class="dayrow">
       <div class="daycell"><div class="dayname">前天</div><div class="daynum">15.4</div><div class="daydelta"></div></div>
       <div class="daycell"><div class="dayname">昨天</div><div class="daynum">15.2</div><div class="daydelta">−0.2</div></div>
-      <div class="daycell today"><div class="dayname">今天</div><div class="daynum">14.7</div><div class="daydelta">−0.5</div></div>
+      <div class="daycell today focused"><div class="dayname">今天</div><div class="daynum">14.7</div><div class="daydelta">−0.5</div></div>
       <div class="daycell"><div class="dayname">明天</div><div class="daynum">14.3</div><div class="daydelta">−0.4</div></div>
       <div class="daycell"><div class="dayname">后天</div><div class="daynum">14.0</div><div class="daydelta">−0.3</div></div>
       <div class="daycell"><div class="dayname">周五</div><div class="daynum">13.9</div><div class="daydelta">−0.1</div></div>
@@ -109,7 +112,10 @@
   </div>
 </div>
 <script>
-  const D = { sea: 14.7, now: 6.0, max: 6.0, min: 0.2, felt: -2.2 };
+  /* ?f=3 渲染「明天」聚焦态：数字、右栏、结论条、聚焦边框随之切换 */
+  const FOCUS = new URLSearchParams(location.search).get('f') === '3';
+  const D = FOCUS ? { sea: 14.3, now: 14.3, max: 14.4, min: 9.2, felt: 14.3 }
+                  : { sea: 14.7, now: 6.0, max: 6.0, min: 0.2, felt: -2.2 };
   const S_LO = -20, S_HI = 40, R_TOP = -18, R_BOT = 698;
   const yOf = v => Math.min(R_BOT, Math.max(R_TOP, R_BOT - (v - S_LO) / (S_HI - S_LO) * (R_BOT - R_TOP)));
 
@@ -128,6 +134,17 @@
   const ramp = (t, sat = .7) => hsv(230 + 130 * Math.min(1, Math.max(0, t)), sat, 1);
   const css = (rgb, a = 1) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
   const tOf = v => (v - D.min) / (D.max - D.min);
+
+  if (FOCUS) {
+    document.body.classList.add('focus');
+    document.getElementById('seaSuffix').textContent = '· 明天';
+    document.querySelector('.seanum').textContent = D.sea.toFixed(1);
+    document.querySelector('.airtitle').textContent = '11月25日 气温';
+    document.querySelector('#rowMax .v').textContent = D.max.toFixed(1) + '°';
+    document.querySelector('#rowMin .v').textContent = D.min.toFixed(1) + '°';
+    document.querySelectorAll('.daycell')[2].classList.remove('focused');
+    document.querySelectorAll('.daycell')[3].classList.add('focused');
+  }
 
   document.querySelector('#rowMax  .v').style.color = css(ramp(1));
   document.querySelector('#rowMin  .v').style.color = css(ramp(0));
@@ -182,15 +199,17 @@
   /* 左：海水 */
   line(716, yOf(D.sea), 918, yOf(D.sea), '#6fd3ff', 5, true);
 
-  /* 右：当前 / 最低 / 最高，起点在各行文字左侧 */
+  /* 右：最高 / 最低 永远有；当前 / 体感 只在今天有 */
   const rowNow = document.getElementById('rowNow');
   const rowMin = document.getElementById('rowMin');
   const rowMax = document.getElementById('rowMax');
   const xStart = leftOf(rowNow) - 14;
   const rowFelt = document.getElementById('rowFelt');
   line(xStart, centerOf(rowMax),  960, yOf(D.max),  css(ramp(1)));
-  line(xStart, centerOf(rowNow),  1002, yOf(D.now),  css(ramp(tOf(D.now))), 4, true);
   line(xStart, centerOf(rowMin),  960, yOf(D.min),  css(ramp(0)));
-  line(xStart, centerOf(rowFelt), 1002, yOf(D.felt), css(ramp(tOf(D.felt), .42)), 4, true);
+  if (!FOCUS) {
+    line(xStart, centerOf(rowNow),  1002, yOf(D.now),  css(ramp(tOf(D.now))), 4, true);
+    line(xStart, centerOf(rowFelt), 1002, yOf(D.felt), css(ramp(tOf(D.felt), .42)), 4, true);
+  }
 </script>
 </body></html>

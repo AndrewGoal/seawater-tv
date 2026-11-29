@@ -10,13 +10,22 @@
 ## 为什么是这种设计
 
 - **只回答三个问题**：海水多少度 / 跟今天气温差多少 / 这几天在变冷还是变暖。
-- **遥控器只有 OK、方向键、返回**：OK 刷新，返回退出，其他键吞掉，乱按不会退出。
+- **遥控器只有 OK、方向键、返回**：OK 刷新，左右翻看前后几天，返回退出，其他键吞掉，乱按不会退出。
 - **大字**：海水温度 240px、气温 68px，3 米外能看清；不依赖触摸、不需要滑动。
 - **一支固定刻度的温度计**：−20° 到 40° 全年不变，海水、今日最高/最低、当前、体感
   全部落在同一把尺子上，今年和明年可以直接比位置。
 - **不画折线图**：8 天通常只变 1–2°C，拉满纵轴会制造假波动；改用 8 个大字数字格。
+- **左右键翻看某一天**：焦点在 8 天上循环移动，非今天只留那天的海水温度和最高/最低，
+  不猜当前与体感；打开时永远从今天开始。
 - **打开才取数**：不做后台刷新、不做定时任务、不开机自启。
 - **断网也有东西看**：缓存上一次数据；彻底没缓存才显示「没连上网 · 按任意键重试」。
+
+## 翻看某一天
+
+按左右键，白色焦点框在 8 天里循环移动。非今天只显示那天的海水温度和最高/最低，
+当前、体感、结论条都收起来，避免把今天的数据安到别的日子上；「今天」始终保留亮底和字样。
+
+![聚焦明天](design/proto_focus.png)
 
 ## 装到电视
 
@@ -52,11 +61,15 @@ export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
 运行时按屏宽等比缩放。设计稿 `design/proto_e2.html` 用同一套坐标，改完可以 1:1 对照。
 
 ```bash
-# 渲染设计稿为 1920×1080 PNG
+# 渲染设计稿为 1920×1080 PNG（?f=3 是聚焦「明天」的状态）
 chromium --headless=new --disable-gpu --hide-scrollbars \
   --force-device-scale-factor=1 --window-size=1920,1080 \
   --screenshot=design/proto_e2.png --virtual-time-budget=1500 \
   "file://$PWD/design/proto_e2.html"
+chromium --headless=new --disable-gpu --hide-scrollbars \
+  --force-device-scale-factor=1 --window-size=1920,1080 \
+  --screenshot=design/proto_focus.png --virtual-time-budget=1500 \
+  "file://$PWD/design/proto_e2.html?f=3"
 
 # 或者直接推到电视上看（需要先写电视地址）
 echo 192.168.1.50:5555 > .tv
@@ -70,7 +83,7 @@ echo 192.168.1.50:5555 > .tv
 | 用途 | 接口 |
 |---|---|
 | 海温 | `marine-api.open-meteo.com/v1/marine`（`sea_surface_temperature`，past 2 天 + 未来 5 天） |
-| 气温 | `api.open-meteo.com/v1/forecast`（当前/体感/风、今日最高最低） |
+| 气温 | `api.open-meteo.com/v1/forecast`（当前/体感/风、逐日最高/最低/平均） |
 
 坐标 `36.0917, 120.4697`。免费、无需 API key。
 
@@ -93,8 +106,9 @@ build.sh                 aapt2 + javac + d8 + apksigner
 push.sh                  渲染设计稿并推到电视
 design/
   design-spec.md         版面 / 颜色 / 数据 / 行为规格
-  proto_e2.html          1920×1080 设计稿（1:1）
+  proto_e2.html          1920×1080 设计稿（1:1，?f=3 为非今天聚焦态）
   proto_e2.png           设计稿渲染
+  proto_focus.png        聚焦「明天」的渲染
 ```
 
 ## 已知取舍

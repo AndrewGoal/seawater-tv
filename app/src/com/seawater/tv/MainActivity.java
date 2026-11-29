@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        board.resetFocus();                          // 每次打开都从今天开始
         Snapshot cached = loadCache();
         if (cached != null) board.setData(cached);   // 先给缓存，绝不白屏
         refresh();
@@ -100,6 +101,14 @@ public class MainActivity extends Activity {
 
         if (board.isError()) {          // 出错状态：按任意键重试
             refresh();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+            board.moveFocus(-1);        // 左右键翻看 8 天，循环
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            board.moveFocus(1);
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {

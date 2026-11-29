@@ -80,7 +80,8 @@ html, body {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 2px; padding: 8px 0 10px 0;
 }
-.daycell.today { background: #123c56; border-color: #d3e8fb; }
+.daycell.today { background: #123c56; }
+.daycell.focused { border-color: #d3e8fb; }
 .dayname { font-size: 38px; font-weight: 700; color: #9fc0da; }
 .daynum  { font-size: 76px; font-weight: 700; color: #6fd3ff; line-height: 1.1; }
 .daydelta { font-size: 30px; font-weight: 500; color: #7590a8; height: 36px; }
