@@ -135,6 +135,7 @@ public class BoardView extends View {
         if (state == STATE_ERROR) {
             drawError(canvas);
             canvas.restore();
+            if (refreshing) postInvalidateDelayed(80);   // 错误屏的转圈也要动
             return;
         }
 
