@@ -300,21 +300,24 @@ public class BoardView extends View {
         canvas.drawPath(path, line);
     }
 
-    /** 瘦长的开口箭头：只有两条倒钩，不填充。 */
+    /** 鱼钩形倒钩：从箭尖贴杆向后，末端向外翘出钩尖，两条对称，不填充。 */
     private void arrowHead(Canvas canvas, float x1, float y1, float x2, float y2) {
         float dx = x2 - x1, dy = y2 - y1;
         float len = (float) Math.hypot(dx, dy);
         if (len < 1f) return;
-        float ux = dx / len, uy = dy / len;
-        final float barb = 40f;        // 倒钩长度
-        final float cos = 0.9613f;     // cos 16°
-        final float sin = 0.2756f;     // sin 16°
-        float bx1 = x2 - barb * (ux * cos + uy * sin);
-        float by1 = y2 - barb * (uy * cos - ux * sin);
-        float bx2 = x2 - barb * (ux * cos - uy * sin);
-        float by2 = y2 - barb * (uy * cos + ux * sin);
-        canvas.drawLine(x2, y2, bx1, by1, line);
-        canvas.drawLine(x2, y2, bx2, by2, line);
+        float ux = dx / len, uy = dy / len;   // 指向箭尖
+        float bx = -ux, by = -uy;             // 沿杆往回
+        float nx = -uy, ny = ux;              // 法线
+        for (int side = -1; side <= 1; side += 2) {
+            float sw = side;
+            path.reset();
+            path.moveTo(x2, y2);
+            path.cubicTo(
+                    x2 + bx * 16f + nx * sw * 2f,  y2 + by * 16f + ny * sw * 2f,
+                    x2 + bx * 36f + nx * sw * 4f,  y2 + by * 36f + ny * sw * 4f,
+                    x2 + bx * 48f + nx * sw * 14f, y2 + by * 48f + ny * sw * 14f);
+            canvas.drawPath(path, line);
+        }
     }
 
     private void drawSea(Canvas canvas) {
