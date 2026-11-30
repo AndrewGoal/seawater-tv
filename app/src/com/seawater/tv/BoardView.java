@@ -300,7 +300,7 @@ public class BoardView extends View {
         canvas.drawPath(path, line);
     }
 
-    /** 鱼钩形倒钩：从箭尖贴杆向后，末端向外翘出钩尖，两条对称，不填充。 */
+    /** 鱼钩形倒钩：从箭尖贴杆向后，末端收成窄口，两条对称，不填充。 */
     private void arrowHead(Canvas canvas, float x1, float y1, float x2, float y2) {
         float dx = x2 - x1, dy = y2 - y1;
         float len = (float) Math.hypot(dx, dy);
@@ -313,9 +313,9 @@ public class BoardView extends View {
             path.reset();
             path.moveTo(x2, y2);
             path.cubicTo(
-                    x2 + bx * 16f + nx * sw * 2f,  y2 + by * 16f + ny * sw * 2f,
-                    x2 + bx * 36f + nx * sw * 4f,  y2 + by * 36f + ny * sw * 4f,
-                    x2 + bx * 48f + nx * sw * 14f, y2 + by * 48f + ny * sw * 14f);
+                    x2 + bx * 20f + nx * sw * 2f, y2 + by * 20f + ny * sw * 2f,
+                    x2 + bx * 42f + nx * sw * 4f, y2 + by * 42f + ny * sw * 4f,
+                    x2 + bx * 54f + nx * sw * 9f, y2 + by * 54f + ny * sw * 9f);
             canvas.drawPath(path, line);
         }
     }
