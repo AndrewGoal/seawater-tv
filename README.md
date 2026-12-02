@@ -127,8 +127,8 @@ echo 192.168.1.50:5555 > .tv
 
 历史统计来自 Copernicus L3S 1982–2026 的日值：16,333 个日历日里 5,817 天有效（35.6%），
 同一天的有效年份中位数约 16 年（3–26 年）。它和实时 Open-Meteo marine 不是同一产品，
-上下键里的「往年」只作气候背景，不是同源实测对比。历史源文件放在未跟踪的 `dataOfhistory/`，
-由 `tools/build_history_res.py` 压成三个小 CSV 后放进 `app/res/raw/`；构建和运行都不依赖源目录。
+上下键里的「往年」只作气候背景，不是同源实测对比。历史源文件放在 `dataOfhistory/`，
+由 `tools/build_history_res.py` 压成三个小 CSV 后放进 `app/res/raw/`；App 构建和运行不直接读取源目录。
 
 ## 目录
 
@@ -146,6 +146,7 @@ app/                     Android 工程（无 Gradle）
     Snapshot.java        一屏所需的数据
 tools/
   build_history_res.py   从 dataOfhistory/ 生成 res/raw 三个小 CSV
+dataOfhistory/           历史源数据、质量说明和统计图（Copernicus L3S）
 build.sh                 aapt2 + javac + d8 + apksigner
 push.sh                  渲染设计稿并推到电视
 design/
