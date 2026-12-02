@@ -13,6 +13,7 @@ public class MainActivity extends Activity {
 
     private BoardView board;
     private Cache cache;
+    private History history;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean loading;
 
@@ -28,7 +29,9 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         cache = new Cache(this);
+        history = new History(this);
         board = new BoardView(this);
+        board.setHistory(history);
         setContentView(board);
         hideSystemUi();
     }
@@ -36,6 +39,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        board.showHome();
         board.resetFocus();                          // 每次打开都从今天开始
         Snapshot cached = loadCache();
         if (cached != null) board.setData(cached);   // 先给缓存，绝不白屏
@@ -106,18 +110,35 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent e) {
-        if (keyCode == KeyEvent.KEYCODE_BACK) { finish(); return true; }
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            if (!board.isHome()) {      // 二级页先回首页，再按一次才退出
+                board.showHome();
+            } else {
+                finish();
+            }
+            return true;
+        }
 
         if (board.isError()) {          // 出错状态：按任意键重试
             refresh();
             return true;
         }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            if (board.isHome()) board.showUp();       // 首页上键：全年月度
+            else if (board.isDownPage()) board.showHome();  // 按日页上键：回首页
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            if (board.isHome()) board.showDown();     // 首页下键：当日历史
+            else if (board.isUpPage()) board.showHome();    // 按月页下键：回首页
+            return true;
+        }
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-            board.moveFocus(-1);        // 左右键翻看 8 天，循环
+            if (board.isHome()) board.moveFocus(-1);  // 左右键只在首页翻看 8 天
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            board.moveFocus(1);
+            if (board.isHome()) board.moveFocus(1);
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {

@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>E · 历史海水温度 · 本地原型</title>
+<link rel="stylesheet" href="proto.css">
+<style>
+  .ruler-area { position: relative; isolation: isolate; height: 716px; margin: -84px -72px 0 -72px; }
+  #diagram { position: absolute; inset: 0; z-index: 5; }
+
+  /* 海水块：数字中线对准水位线 */
+  .sea-block { position: absolute; left: 98px; z-index: 10; width: 640px; }
+  .sealabel { font-size: 46px; letter-spacing: 12px; margin: -20px 0 2px 6px; }
+  .sealabel .suffix { font-size: 38px; font-weight: 500; color: #7896b2; letter-spacing: 0; margin-left: 10px; }
+  .seaval { display: flex; align-items: center; line-height: 0.84; }
+  .seanum { font-size: 240px; font-weight: 700; color: #6fd3ff; letter-spacing: -6px; }
+  .seaunit { font-size: 76px; font-weight: 700; color: #3f8fbd; margin-left: 14px; margin-top: 14px; }
+  .badge {
+    position: relative; z-index: 10;
+    margin-top: 18px; align-self: flex-start;
+    display: inline-flex;
+    padding: 12px 28px 16px 28px; border-radius: 18px;
+    font-size: 46px; font-weight: 700; letter-spacing: 1px;
+    background: rgba(111, 211, 255, .13); color: #d6efff; border: 3px solid #2f7fb8;
+  }
+  .badge b { color: #6fd3ff; }
+
+  /* 首页：往年同期两行 */
+  .hist { margin: 10px 0 0 6px; }
+  .hist-ref { font-size: 40px; font-weight: 500; color: #7f9db8; letter-spacing: 1px; }
+  .hist-ref b { font-size: 46px; font-weight: 700; color: #d3e8fb; margin-left: 14px; letter-spacing: 0; }
+  .hist-years { font-size: 28px; font-weight: 400; color: #5f7f99; margin-left: 12px; letter-spacing: 0; }
+  .hist-diff { font-size: 42px; font-weight: 700; margin-top: 2px; letter-spacing: 1px; }
+  .hist-diff b { font-size: 46px; }
+  .hist-diff.warm { color: #ffb648; }
+  .hist-diff.cold { color: #8fc7ff; }
+  .hist-diff.neutral { color: #d3e8fb; }
+
+  /* 右栏：今日气温清单 */
+  .airlist { position: absolute; left: 1160px; z-index: 10; width: 700px; }
+  .airtitle { font-size: 44px; font-weight: 500; color: #8fb6d4; letter-spacing: 4px; margin-bottom: 26px; }
+  .row { display: grid; grid-template-columns: 126px auto; align-items: center; height: 134px; }
+  .row .k { font-size: 40px; font-weight: 500; color: #7f9db8; }
+  .row .v { font-size: 68px; font-weight: 700; line-height: 1.05; }
+  .row.min  .v { color: #4d7bff; }
+  .row.max  .v { color: #ff4d4d; }
+  .row.felt .k { font-size: 40px; }
+  .felt sub { font-size: 38px; font-style: normal; color: #7f9db8; margin-left: 18px; vertical-align: 4px; }
+
+  /* 温度管 */
+  .tube {
+    position: absolute; left: 918px; width: 84px; z-index: 1;
+    border-radius: 42px; background: #0a2130; border: 4px solid #1d4a66;
+  }
+  .band {
+    position: absolute; left: 0; right: 0;
+    border-radius: 2px;
+    background: linear-gradient(to bottom,
+      rgba(255, 77, 77, .62) 0%,
+      rgba(179, 76, 223, .34) 30%,
+      rgba(117, 76, 179, .34) 70%,
+      rgba(77, 123, 255, .62) 100%);
+  }
+
+  .scale-end {
+    position: absolute; z-index: 10; right: 1024px; text-align: right;
+    font-size: 34px; font-weight: 500; color: #55738c; letter-spacing: 1px;
+  }
+  .dayslabel { display: flex; align-items: baseline; gap: 16px; }
+  .dayslabel em { font-style: normal; font-weight: 500; font-size: 34px; color: #5f7f99; letter-spacing: 0; }
+  .dayslabel .hint { margin-left: auto; font-size: 28px; font-weight: 400; color: #5f7f99; letter-spacing: 0; }
+  body.focus .badge, body.focus .row.now, body.focus .row.felt { visibility: hidden; }
+  body.focus .hist { margin-top: -82px; }
+  .foot div { white-space: nowrap; }
+  .rule { height: 2px; background: #16374e; margin: 0 0 14px 0; }
+
+  /* ================= 二级页 ================= */
+  .page {
+    position: absolute; inset: 0; z-index: 50;
+    display: none;
+    width: 1920px; height: 1080px;
+    padding: 44px 72px 0 72px;
+    background:
+      radial-gradient(1300px 760px at 8% 12%, #0e3049 0%, rgba(14,48,73,0) 58%),
+      radial-gradient(900px 620px at 92% 92%, #0a2436 0%, rgba(10,36,54,0) 62%),
+      #04121c;
+  }
+  body.p-down #pageDown, body.p-up #pageUp { display: block; }
+  body.p-down #home, body.p-up #home { visibility: hidden; }
+
+  .page-head { height: 90px; margin-top: 14px; display: flex; align-items: baseline; justify-content: space-between; }
+  .page-title { font-size: 46px; font-weight: 700; color: #d3e8fb; letter-spacing: 2px; }
+  .page-title small { font-size: 36px; font-weight: 500; color: #7f9db8; margin-left: 18px; letter-spacing: 0; }
+  .page-hint { font-size: 28px; font-weight: 400; color: #5f7f99; }
+
+  /* ---------- 下键：单日详情 ---------- */
+  .down-left { position: absolute; left: 72px; top: 300px; width: 540px; }
+  .down-label { font-size: 40px; font-weight: 500; color: #8fb6d4; letter-spacing: 3px; }
+  .page-fetched { font-size: 24px; font-weight: 400; color: #5f7f99; letter-spacing: 0; margin-left: 14px; }
+  .down-val { display: flex; align-items: center; line-height: 0.86; margin-top: 8px; }
+  .down-val .n { font-size: 178px; font-weight: 700; color: #6fd3ff; letter-spacing: -5px; }
+  .down-val .u { font-size: 64px; font-weight: 700; color: #3f8fbd; margin: 14px 0 0 12px; }
+  .down-verdict { margin-top: 26px; font-size: 52px; font-weight: 700; color: #ffb648; letter-spacing: 1px; }
+  .down-verdict.cold { color: #8fc7ff; }
+  .down-verdict.neutral { color: #d3e8fb; }
+  .down-verdict b { font-size: 58px; }
+  .down-sub { margin-top: 14px; font-size: 34px; font-weight: 500; color: #a9c6dd; letter-spacing: 1px; }
+  .down-near { margin-top: 16px; font-size: 30px; font-weight: 400; color: #7f9db8; letter-spacing: 1px; }
+  .down-near b { color: #b9d6ea; font-weight: 500; }
+
+  #downSvg { position: absolute; left: 630px; top: 250px; }
+  #downSvg text { font-family: inherit; }
+
+  /* ---------- 上键：全年月度 ---------- */
+  .up-left { position: absolute; left: 72px; top: 262px; width: 500px; }
+  .up-label { font-size: 38px; font-weight: 500; color: #8fb6d4; letter-spacing: 3px; }
+  .up-val { display: flex; align-items: center; line-height: 0.86; margin-top: 8px; }
+  .up-val .n { font-size: 150px; font-weight: 700; color: #6fd3ff; letter-spacing: -5px; }
+  .up-val .u { font-size: 56px; font-weight: 700; color: #3f8fbd; margin: 12px 0 0 10px; }
+  .up-badge {
+    display: inline-block; margin-top: 24px;
+    padding: 12px 26px 16px 26px; border-radius: 18px;
+    font-size: 36px; font-weight: 700; letter-spacing: 0;
+    color: #ffb648; background: rgba(255, 182, 72, .10); border: 3px solid rgba(255, 182, 72, .55);
+  }
+  .up-badge.cold { color: #8fc7ff; background: rgba(143, 199, 255, .10); border-color: rgba(143, 199, 255, .55); }
+  .up-div { width: 420px; height: 2px; background: #16374e; margin: 32px 0 24px 0; }
+  .up-month { font-size: 30px; font-weight: 500; color: #7f9db8; letter-spacing: 2px; }
+  .up-med { font-size: 48px; font-weight: 700; color: #d3e8fb; margin-top: 6px; }
+  .up-med b { color: #6fd3ff; }
+  .up-range { font-size: 28px; font-weight: 400; color: #7f9db8; margin-top: 10px; line-height: 1.5; }
+
+  #upSvg { position: absolute; left: 560px; top: 244px; }
+  #upSvg text { font-family: inherit; }
+</style>
+</head>
+<body>
+<div class="screen" id="home">
+
+  <div class="topbar">
+    <div class="place">石老人海水浴场<small>青岛 · 崂山</small></div>
+    <div class="clockbox"><div class="clock">18:13</div><div class="date">12月2日 周三</div></div>
+  </div>
+  <div class="fetched"><div>海水 18:13</div><div>气温 18:13</div></div>
+
+  <div class="ruler-area" id="area">
+    <svg id="diagram" width="1920" height="716" viewBox="0 0 1920 716"></svg>
+
+    <div class="sea-block" id="seaBlock">
+      <div class="sealabel">海水温度<span class="suffix" id="seaSuffix">· 今天</span></div>
+      <div class="seaval"><span class="seanum">13.7</span><span class="seaunit">°C</span></div>
+      <div class="badge">比空气暖 <b>0.8°</b></div>
+      <div class="hist" id="hist">
+        <div class="hist-ref">往年同期 <b id="histRef">12.6°</b><span class="hist-years" id="histYears">16 年</span></div>
+        <div class="hist-diff warm" id="histDiff">比往年暖 <b>1.1°</b></div>
+      </div>
+    </div>
+
+    <div class="airlist" id="airlist">
+      <div class="airtitle">今日气温</div>
+      <div class="row max"  id="rowMax"><span class="k">最高</span><span class="v">16.2°</span></div>
+      <div class="row now"  id="rowNow"><span class="k">当前</span><span class="v">12.9°</span></div>
+      <div class="row felt" id="rowFelt"><span class="k">体感</span><span class="v">10.6°<sub>风大</sub></span></div>
+      <div class="row min"  id="rowMin"><span class="k">最低</span><span class="v">10.0°</span></div>
+    </div>
+
+    <div class="scale-end" style="top:-18px">40°</div>
+    <div class="scale-end" style="top:644px">−20°</div>
+
+    <div class="tube" id="tube">
+      <div class="band" id="band"></div>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+
+  <div class="days">
+    <div class="dayslabel">最近 8 天 海水温度<em>在降温：5 天后约低 1.2°</em><span class="hint">左右键 选日期 · 上下键 历史 · 确认键 刷新 · 返回 退出</span></div>
+    <div class="dayrow">
+      <div class="daycell"><div class="dayname">前天</div><div class="daynum">14.4</div><div class="daydelta"></div></div>
+      <div class="daycell"><div class="dayname">昨天</div><div class="daynum">14.2</div><div class="daydelta">−0.2</div></div>
+      <div class="daycell today focused"><div class="dayname">今天</div><div class="daynum">13.7</div><div class="daydelta">−0.5</div></div>
+      <div class="daycell"><div class="dayname">明天</div><div class="daynum">13.3</div><div class="daydelta">−0.4</div></div>
+      <div class="daycell"><div class="dayname">后天</div><div class="daynum">13.0</div><div class="daydelta">−0.3</div></div>
+      <div class="daycell"><div class="dayname">周六</div><div class="daynum">12.9</div><div class="daydelta">−0.1</div></div>
+      <div class="daycell"><div class="dayname">周日</div><div class="daynum">12.6</div><div class="daydelta">−0.3</div></div>
+      <div class="daycell"><div class="dayname">周一</div><div class="daynum">12.5</div><div class="daydelta">−0.1</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 下键：当日历史详情 ================= -->
+<div class="page" id="pageDown">
+  <div class="topbar">
+    <div class="place">石老人海水浴场<small>青岛 · 崂山</small></div>
+    <div class="clockbox"><div class="clock">18:13</div><div class="date">12月2日 周三</div></div>
+  </div>
+
+  <div class="page-head">
+    <div class="page-title"><span id="downDate">12月2日</span> · 往年海水温度</div>
+    <div class="page-hint">按上键回首页</div>
+  </div>
+
+  <div class="down-left">
+    <div class="down-label" id="downLabel">现在海水 · 今天<span class="page-fetched">海水 18:13</span></div>
+    <div class="down-val"><span class="n" id="downVal">13.7</span><span class="u">°C</span></div>
+    <div class="down-verdict warm" id="downVerdict">比往年都暖</div>
+    <div class="down-sub" id="downSub">高出往年最高 0.6°</div>
+    <div class="down-near" id="downNear">最接近 <b>2006 年</b>同一天 <b>13.1°</b></div>
+  </div>
+
+  <svg id="downSvg" width="1218" height="640" viewBox="0 0 1218 640"></svg>
+</div>
+
+<!-- ================= 上键：全年月度 ================= -->
+<div class="page" id="pageUp">
+  <div class="topbar">
+    <div class="place">石老人海水浴场<small>青岛 · 崂山</small></div>
+    <div class="clockbox"><div class="clock">18:13</div><div class="date">12月2日 周三</div></div>
+  </div>
+
+  <div class="page-head">
+    <div class="page-title">全年海水温度<small>往年每月 · 现在的位置</small></div>
+    <div class="page-hint">按下键回首页</div>
+  </div>
+
+  <div class="up-left">
+    <div class="up-label">现在海水<span class="page-fetched">海水 18:13</span></div>
+    <div class="up-val"><span class="n">13.7</span><span class="u">°C</span></div>
+    <div class="up-badge" id="upBadge">比往年 12 月暖 3.9°</div>
+    <div class="up-div"></div>
+    <div class="up-month" id="upMonth">往年 12 月一般</div>
+    <div class="up-med"><b>9.8°</b></div>
+    <div class="up-range" id="upRange">八成年份在 7.5–12.4°<br>现在高于这个范围</div>
+  </div>
+
+  <svg id="upSvg" width="1288" height="650" viewBox="0 0 1288 650"></svg>
+</div>
+
+<script>
+  /* ?f=3 渲染「明天」聚焦态：数字、右栏、结论条、聚焦边框随之切换 */
+  const FOCUS = new URLSearchParams(location.search).get('f') === '3';
+  const D = FOCUS ? { sea: 13.3, now: 13.3, max: 15.8, min: 9.8, felt: 13.3 }
+                  : { sea: 13.7, now: 12.9, max: 16.2, min: 10.0, felt: 10.6 };
+  const S_LO = -20, S_HI = 40, R_TOP = -18, R_BOT = 698;
+  const yOf = v => Math.min(R_BOT, Math.max(R_TOP, R_BOT - (v - S_LO) / (S_HI - S_LO) * (R_BOT - R_TOP)));
+
+  /* 温度色阶：HSV 只插值色相 230°(冷蓝) → 360°(热红)，与 App 一致 */
+  const hsv = (h, s, v = 1) => {
+    const c = v * s, hp = (h % 360) / 60, x = c * (1 - Math.abs(hp % 2 - 1)), m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (hp < 1) [r, g, b] = [c, x, 0];
+    else if (hp < 2) [r, g, b] = [x, c, 0];
+    else if (hp < 3) [r, g, b] = [0, c, x];
+    else if (hp < 4) [r, g, b] = [0, x, c];
+    else if (hp < 5) [r, g, b] = [x, 0, c];
+    else [r, g, b] = [c, 0, x];
+    return [r, g, b].map(n => Math.round((n + m) * 255));
+  };
+  const ramp = (t, sat = .7) => hsv(230 + 130 * Math.min(1, Math.max(0, t)), sat, 1);
+  const css = (rgb, a = 1) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
+  const tOf = v => (v - D.min) / (D.max - D.min);
+
+  if (FOCUS) {
+    document.body.classList.add('focus');
+    document.getElementById('seaSuffix').textContent = '· 明天';
+    document.querySelector('.seanum').textContent = D.sea.toFixed(1);
+    document.querySelector('.airtitle').textContent = '12月3日 气温';
+    document.querySelector('#rowMax .v').textContent = D.max.toFixed(1) + '°';
+    document.querySelector('#rowMin .v').textContent = D.min.toFixed(1) + '°';
+    document.querySelectorAll('.daycell')[2].classList.remove('focused');
+    document.querySelectorAll('.daycell')[3].classList.add('focused');
+  }
+
+  document.querySelector('#rowMax  .v').style.color = css(ramp(1));
+  document.querySelector('#rowMin  .v').style.color = css(ramp(0));
+  document.querySelector('#rowNow  .v').style.color = css(ramp(tOf(D.now)));
+  document.querySelector('#rowFelt .v').style.color = css(ramp(tOf(D.felt), .42));
+
+  const tube = document.getElementById('tube');
+  tube.style.top = R_TOP + 'px';
+  tube.style.height = (R_BOT - R_TOP) + 'px';
+
+  const band = document.getElementById('band');
+  band.style.top = (yOf(D.max) - R_TOP) + 'px';
+  band.style.height = (yOf(D.min) - yOf(D.max)) + 'px';
+
+  /* 海水块固定位置（不跟水位线，布局每天稳定） */
+  document.getElementById('seaBlock').style.top = '168px';
+
+  /* 右栏清单：整体固定，用引线指到各自的标线 */
+  const list = document.getElementById('airlist');
+  list.style.top = '60px';
+
+  const centerOf = el => {
+    const r = el.getBoundingClientRect();
+    const a = document.getElementById('area').getBoundingClientRect();
+    return r.top - a.top + r.height / 2;
+  };
+  const leftOf = el => {
+    const r = el.getBoundingClientRect();
+    const a = document.getElementById('area').getBoundingClientRect();
+    return r.left - a.left;
+  };
+
+  const svg = document.getElementById('diagram');
+  const line = (x1, y1, x2, y2, color, w = 4, arrow = false) => {
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1', x1); l.setAttribute('y1', y1);
+    l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+    l.setAttribute('stroke', color); l.setAttribute('stroke-width', w);
+    l.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(l);
+
+    if (arrow) {   // 鱼钩状倒钩：贴杆向后，末端收成窄口，与 App 同一几何
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;          // 指向箭尖
+      const bx = -ux, by = -uy;                    // 沿杆往回
+      const nx = -uy, ny = ux;                     // 法线
+      for (const side of [-1, 1]) {
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d',
+          `M ${x2} ${y2} C ${x2 + bx * 20 + nx * side * 2} ${y2 + by * 20 + ny * side * 2},` +
+          ` ${x2 + bx * 42 + nx * side * 4} ${y2 + by * 42 + ny * side * 4},` +
+          ` ${x2 + bx * 54 + nx * side * 9} ${y2 + by * 54 + ny * side * 9}`);
+        p.setAttribute('fill', 'none');
+        p.setAttribute('stroke', color);
+        p.setAttribute('stroke-width', w);
+        p.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(p);
+      }
+    }
+  };
+
+  /* 左：海水 */
+  line(716, yOf(D.sea), 918, yOf(D.sea), '#6fd3ff', 5, true);
+
+  /* 最高 / 最低：横向进出的 S 弧，贴住色带上/下沿，不切进区间 */
+  const curve = (x0, y0, x1, y1, side, color, w = 4) => {
+    const d = x0 - x1;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', `M ${x0} ${y0} C ${x0 - d * 0.50} ${y0}, ${x1} ${y1 + side * 46}, ${x1} ${y1}`);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', color);
+    p.setAttribute('stroke-width', w);
+    p.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(p);
+  };
+
+  /* 右：最高 / 最低 永远有；当前 / 体感 只在今天有 */
+  const rowNow = document.getElementById('rowNow');
+  const rowMin = document.getElementById('rowMin');
+  const rowMax = document.getElementById('rowMax');
+  const xStart = leftOf(rowNow) - 14;
+  const rowFelt = document.getElementById('rowFelt');
+  curve(xStart, centerOf(rowMax), 960, yOf(D.max), -1, css(ramp(1)));
+  curve(xStart, centerOf(rowMin), 960, yOf(D.min), +1, css(ramp(0)));
+  if (!FOCUS) {
+    line(xStart, centerOf(rowNow),  1002, yOf(D.now),  css(ramp(tOf(D.now))), 4, true);
+    line(xStart, centerOf(rowFelt), 1002, yOf(D.felt), css(ramp(tOf(D.felt), .42)), 4, true);
+  }
+
+  /* ---------------- 历史数据（原型内置，正式版读 CSV） ---------------- */
+  const HIST = {
+    today: {
+      date: '12月2日', suffix: '今天', sea: 13.7,
+      median: 12.5650, q1: 12.0519, q3: 12.9588,
+      p10: 11.9358, p90: 13.0800,
+      min: 11.6850, max: 13.1033, years: 16,
+      nearYear: 2006, nearVal: 13.1033
+    },
+    tomorrow: {
+      date: '12月3日', suffix: '明天', sea: 13.3,
+      median: 12.4392, q1: 11.6281, q3: 12.9150,
+      p10: 11.3963, p90: 13.3850,
+      min: 10.9475, max: 14.1800, years: 26,
+      nearYear: 2023, nearVal: 13.2450
+    }
+  };
+
+  const fmt1 = v => v.toFixed(1);
+
+  /* ---------------- 首页：往年同期 ---------------- */
+  const hHome = FOCUS ? HIST.tomorrow : HIST.today;
+  const dHome = hHome.sea - hHome.median;
+  document.getElementById('histRef').textContent = fmt1(hHome.median) + '°';
+  document.getElementById('histYears').textContent = `${hHome.years}个年份`;
+  const diffEl = document.getElementById('histDiff');
+  if (Math.abs(dHome) < 0.2) {
+    diffEl.textContent = '和往年差不多';
+    diffEl.className = 'hist-diff neutral';
+  } else if (dHome > 0) {
+    diffEl.innerHTML = `比往年暖 <b>${fmt1(dHome)}°</b>`;
+    diffEl.className = 'hist-diff warm';
+  } else {
+    diffEl.innerHTML = `比往年冷 <b>${fmt1(-dHome)}°</b>`;
+    diffEl.className = 'hist-diff cold';
+  }
+
+  /* 温度计上的「往年同期」引线：从「……个年份」末尾斜拉到历史中位数 */
+  const histY = yOf(hHome.median);
+  const areaBox = document.getElementById('area').getBoundingClientRect();
+  const yearsBox = document.getElementById('histYears').getBoundingClientRect();
+  const histStartX = yearsBox.right - areaBox.left + 14;
+  const histStartY = yearsBox.top - areaBox.top + yearsBox.height / 2;
+  line(histStartX, histStartY, 918, histY, '#d3e8fb', 5, true);
+
+  /* ---------------- 下键：单日历史详情 ---------------- */
+  const downH = FOCUS ? HIST.tomorrow : HIST.today;
+  const downDiff = downH.sea - downH.median;
+
+  document.getElementById('downDate').textContent = downH.date;
+  document.getElementById('downVal').textContent = fmt1(downH.sea);
+  document.getElementById('downLabel').textContent =
+    (FOCUS ? '预报海水' : '现在海水') + ' · ' + downH.suffix;
+  document.getElementById('downNear').innerHTML =
+    `最接近 <b>${downH.nearYear} 年</b>同一天 <b>${fmt1(downH.nearVal)}°</b>`;
+
+  const vd = document.getElementById('downVerdict');
+  const sb = document.getElementById('downSub');
+  if (downH.sea > downH.max) {
+    vd.textContent = '比往年都暖';
+    vd.className = 'down-verdict warm';
+    sb.textContent = `高出往年最高 ${fmt1(downH.sea - downH.max)}°`;
+  } else if (downH.sea < downH.min) {
+    vd.textContent = '比往年都冷';
+    vd.className = 'down-verdict cold';
+    sb.textContent = `低于往年最低 ${fmt1(downH.min - downH.sea)}°`;
+  } else if (Math.abs(downDiff) < 0.2) {
+    vd.textContent = '和往年差不多';
+    vd.className = 'down-verdict neutral';
+    sb.textContent = `往年一般 ${fmt1(downH.median)}°`;
+  } else if (downDiff > 0) {
+    vd.innerHTML = `比往年暖 <b>${fmt1(downDiff)}°</b>`;
+    vd.className = 'down-verdict warm';
+    sb.textContent = downH.sea > downH.q3
+      ? `在往年里算偏暖，往年一般 ${fmt1(downH.median)}°`
+      : `往年一般 ${fmt1(downH.median)}°`;
+  } else {
+    vd.innerHTML = `比往年冷 <b>${fmt1(-downDiff)}°</b>`;
+    vd.className = 'down-verdict cold';
+    sb.textContent = downH.sea < downH.q1
+      ? `在往年里算偏冷，往年一般 ${fmt1(downH.median)}°`
+      : `往年一般 ${fmt1(downH.median)}°`;
+  }
+
+  (function drawDown() {
+    const s = document.getElementById('downSvg');
+    const W = 1218;
+    const padL = 78, padR = 96;
+    const yBar = 336, barH = 64, yLine = 336, tickTop = 288, tickBot = 404;
+
+    const lo = Math.floor(Math.min(downH.min, downH.sea) * 2) / 2;
+    const hi = Math.ceil(Math.max(downH.max, downH.sea) * 2) / 2;
+    const x = v => padL + (v - lo) / (hi - lo) * (W - padL - padR);
+    const xMin = x(downH.min), xMax = x(downH.max);
+    const xQ1 = x(downH.q1), xQ3 = x(downH.q3);
+    const xMed = x(downH.median), xSea = x(downH.sea);
+
+    const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const text = (tx, ty, str, size, fill, weight = 400, anchor = 'middle', opacity = 1) =>
+      `<text x="${tx}" y="${ty}" font-size="${size}" font-weight="${weight}" ` +
+      `fill="${fill}" text-anchor="${anchor}" opacity="${opacity}">${esc(str)}</text>`;
+
+    let g = '';
+    /* 年份与来源，安静地放左上 */
+    g += text(padL, 34, `往年这一天 · 共${downH.years}年记录`, 28, '#5f7f99', 400, 'start');
+
+    /* 现在 / 预报 的竖线、箭头、标签 */
+    g += `<line x1="${xSea}" y1="112" x2="${xSea}" y2="${yBar - 4}" stroke="#6fd3ff" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>`;
+    g += `<path d="M ${xSea - 15} ${yBar - 26} L ${xSea + 15} ${yBar - 26} L ${xSea} ${yBar - 2} Z" fill="#6fd3ff"/>`;
+    g += text(xSea, 88, `${FOCUS ? '预报' : '现在'} ${fmt1(downH.sea)}°`, 46, '#6fd3ff', 700);
+
+    /* 细线 = 往年最低到最高 */
+    g += `<line x1="${xMin}" y1="${yLine}" x2="${xMax}" y2="${yLine}" stroke="#3f6f8e" stroke-width="7" stroke-linecap="round"/>`;
+    for (const xx of [xMin, xMax]) {
+      g += `<line x1="${xx}" y1="${yLine - 22}" x2="${xx}" y2="${yLine + 22}" stroke="#3f6f8e" stroke-width="7" stroke-linecap="round"/>`;
+    }
+
+    /* 粗条 = 一半日子的范围 */
+    g += `<rect x="${xQ1}" y="${yBar - barH / 2}" width="${Math.max(2, xQ3 - xQ1)}" height="${barH}" rx="16" ` +
+         `fill="rgba(111,211,255,.34)" stroke="#4f9cc4" stroke-width="3"/>`;
+    /* 中位刻度 */
+    g += `<line x1="${xMed}" y1="${tickTop}" x2="${xMed}" y2="${tickBot}" stroke="#d3e8fb" stroke-width="6" stroke-linecap="round"/>`;
+    g += text(xMed, 456, `往年一般 ${fmt1(downH.median)}°`, 36, '#d3e8fb', 700);
+
+    g += text(xMin, 526, `往年最低 ${fmt1(downH.min)}°`, 30, '#8fb6d4', 500);
+    g += text(xMax, 526, `往年最高 ${fmt1(downH.max)}°`, 30, '#8fb6d4', 500);
+
+    g += text(padL, 596, '粗条是一半日子的范围 · 细线是往年最低到最高 · 白线是往年一般',
+              28, '#6f8fa8', 400, 'start');
+    s.innerHTML = g;
+  })();
+
+  /* ---------------- 上键：全年月度 ---------------- */
+  const MONTH = [
+    { m: 1,  med: 5.6925,  p10: 3.9070,  p90: 7.4775 },
+    { m: 2,  med: 4.2271,  p10: 2.8738,  p90: 5.4395 },
+    { m: 3,  med: 5.4333,  p10: 3.6710,  p90: 7.0535 },
+    { m: 4,  med: 8.8975,  p10: 6.7850,  p90: 11.2285 },
+    { m: 5,  med: 13.4850, p10: 11.2575, p90: 16.0300 },
+    { m: 6,  med: 18.5625, p10: 16.4575, p90: 20.7425 },
+    { m: 7,  med: 23.4533, p10: 20.8080, p90: 26.2660 },
+    { m: 8,  med: 26.1400, p10: 24.7196, p90: 27.7563 },
+    { m: 9,  med: 24.4275, p10: 22.9200, p90: 26.0333 },
+    { m: 10, med: 20.7388, p10: 18.8908, p90: 22.7447 },
+    { m: 11, med: 15.9017, p10: 13.2823, p90: 18.1965 },
+    { m: 12, med: 9.8425,  p10: 7.4968,  p90: 12.4093 }
+  ];
+  const NOW = 13.7;
+  const CUR_M = 12;
+  const curMonth = MONTH[CUR_M - 1];
+  const upDiff = NOW - curMonth.med;
+
+  const upBadge = document.getElementById('upBadge');
+  if (Math.abs(upDiff) < 0.2) {
+    upBadge.textContent = `和往年 ${CUR_M} 月差不多`;
+    upBadge.className = 'up-badge';
+  } else if (upDiff > 0) {
+    upBadge.textContent = `比往年 ${CUR_M} 月暖 ${fmt1(upDiff)}°`;
+    upBadge.className = 'up-badge';
+  } else {
+    upBadge.textContent = `比往年 ${CUR_M} 月冷 ${fmt1(-upDiff)}°`;
+    upBadge.className = 'up-badge cold';
+  }
+
+  document.getElementById('upMonth').textContent = `往年 ${CUR_M} 月一般`;
+  document.querySelector('.up-med').innerHTML =
+    `<b>${fmt1(curMonth.med)}°</b>`;
+  const aboveP90 = NOW > curMonth.p90;
+  const belowP10 = NOW < curMonth.p10;
+  document.getElementById('upRange').innerHTML =
+    `八成年份在 ${fmt1(curMonth.p10)}–${fmt1(curMonth.p90)}°<br>` +
+    (aboveP90 ? '现在高于这个范围'
+      : belowP10 ? '现在低于这个范围'
+      : '现在就在这个范围里');
+
+  (function drawUp() {
+    const s = document.getElementById('upSvg');
+    const W = 1288, Hh = 650;
+    const L = 104, R = 1090, T = 58, B = 528;
+    const VMAX = 30;
+    const y = v => B - v / VMAX * (B - T);
+    const slot = (R - L) / 12;
+    const bw = 62;
+    const cx = i => L + slot * i + slot / 2;
+
+    const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const text = (tx, ty, str, size, fill, weight = 400, anchor = 'middle', opacity = 1) =>
+      `<text x="${tx}" y="${ty}" font-size="${size}" font-weight="${weight}" ` +
+      `fill="${fill}" text-anchor="${anchor}" opacity="${opacity}">${esc(str)}</text>`;
+
+    let g = '';
+    /* 横向刻度线：0 / 10 / 20 / 30 */
+    for (const v of [0, 10, 20, 30]) {
+      const yy = y(v);
+      g += `<line x1="${L}" y1="${yy}" x2="${R}" y2="${yy}" stroke="#16374e" stroke-width="2"/>`;
+      g += text(L - 22, yy + 10, v + '°', 28, '#557a96', 500, 'end');
+    }
+
+    /* 12 根柱子：往年每月中位 */
+    MONTH.forEach((d, i) => {
+      const x = cx(i) - bw / 2;
+      const top = y(d.med);
+      const cur = d.m === CUR_M;
+      g += `<rect x="${x}" y="${top}" width="${bw}" height="${B - top}" rx="12" ` +
+           `fill="${cur ? 'rgba(111,211,255,.50)' : 'rgba(111,211,255,.18)'}" ` +
+           `stroke="${cur ? '#9fdefd' : 'rgba(111,211,255,.30)'}" stroke-width="${cur ? 3 : 2}"/>`;
+      g += text(cx(i), top - 14, fmt1(d.med) + '°', cur ? 30 : 25,
+                cur ? '#e8f7ff' : '#6f8fa8', cur ? 700 : 500);
+      g += text(cx(i), B + 40, d.m + '月', cur ? 32 : 29,
+                cur ? '#d3e8fb' : '#7f9db8', cur ? 700 : 500);
+    });
+
+    /* 现在：横贯全图的虚线 + 右侧标签 */
+    const yNow = y(NOW);
+    g += `<line x1="${L}" y1="${yNow}" x2="${R}" y2="${yNow}" stroke="#bdeaff" stroke-width="4" stroke-dasharray="14 10" stroke-linecap="round"/>`;
+    g += `<circle cx="${cx(CUR_M - 1)}" cy="${yNow}" r="9" fill="#d6f4ff" stroke="#2f7fb8" stroke-width="4"/>`;
+
+    g += `<rect x="1108" y="${yNow - 48}" width="168" height="96" rx="18" fill="rgba(111,211,255,.12)" stroke="#2f7fb8" stroke-width="3"/>`;
+    g += text(1192, yNow - 6, '现在', 26, '#8fb6d4', 500);
+    g += text(1192, yNow + 38, fmt1(NOW) + '°', 42, '#6fd3ff', 700);
+
+    g += text(L, 620, '柱子是往年每月的中间温度；虚线是现在海水温度的位置。', 25, '#557a96', 400, 'start');
+    s.innerHTML = g;
+  })();
+
+  /* 页面切换：?p=down / ?p=up */
+  const page = new URLSearchParams(location.search).get('p');
+  if (page === 'down') document.body.classList.add('p-down');
+  if (page === 'up') document.body.classList.add('p-up');
+</script>
+</body></html>

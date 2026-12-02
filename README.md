@@ -1,16 +1,18 @@
 # 海水温度 · Android TV
 
 给家里老人用的极简电视大屏：一眼看清 **青岛石老人海水浴场现在多少度**、
-比空气暖还是冷、最近 8 天在升温还是降温。
+比空气暖还是冷、最近 8 天在升温还是降温；按上键看全年每月，按下键看这一天的往年。
 
 ![界面](design/proto_e2.png)
 
-> 1920×1080 设计稿渲染，示例数据。真机上只有这一屏，没有菜单、没有按钮、没有二级页面。
+> 1920×1080 设计稿渲染，示例数据。首页只有这一屏；上下键打开两个全屏历史页，反方向键或返回键回首页。
 
 ## 为什么是这种设计
 
 - **只回答三个问题**：海水多少度 / 跟今天气温差多少 / 这几天在变冷还是变暖。
-- **遥控器只有 OK、方向键、返回**：OK 刷新，左右翻看前后几天，返回退出，其他键吞掉，乱按不会退出。
+- **再多一点背景**：上键看全年每月，下键看这一天往年一般多少度、在什么范围、最接近哪一年。
+- **遥控器只有 OK、方向键、返回**：首页上下进入历史页，历史页再按反方向回首页；
+  左右翻看前后几天，OK 刷新，返回退出；其他键吞掉，乱按不会退出。
 - **大字**：海水温度 240px、气温 68px，3 米外能看清；不依赖触摸、不需要滑动。
 - **一支固定刻度的温度计**：−20° 到 40° 全年不变，海水、今日最高/最低、当前、体感
   全部落在同一把尺子上，今年和明年可以直接比位置。
@@ -28,6 +30,33 @@
 当前、体感、结论条都收起来，避免把今天的数据安到别的日子上；「今天」始终保留亮底和字样。
 
 ![聚焦明天](design/proto_focus.png)
+
+## 历史海水（上下键）
+
+首页左栏在「比空气暖」下面多两行：`往年同期 12.6° 16个年份`、`比往年暖 1.1°`。
+温度计左侧用一条带鱼钩箭头的白色引线标出当天历史中位数，和海水温度是同一种引线画法；
+引线从 `……个年份` 末尾斜拉到温度计中位数位置，所以不再单独写「往年」。
+这两行和引线都跟着左右键的焦点日期走，不是固定今天。
+
+![首页往年同期](design/proto_history_home.png)
+
+**下键：单日详情。** 大字显示现在/预报海水，下面是判断、解释和
+`最接近 2006 年同一天 13.1°`；右侧一条范围带：细线是往年最低~最高，
+粗条是一半日子的范围，白线是往年一般，虚线是现在/预报的位置。
+
+![单日历史](design/proto_history_down.png)
+
+**上键：全年月度。** 12 根柱子是往年每月中位数，当前月份更亮；
+横贯全图的虚线是现在海水温度，右侧小牌写 `现在 13.7°`；
+左栏给出当前月的中位数和 `八成年份在 P10–P90°` 的范围。
+
+![全年月度](design/proto_history_up.png)
+
+- 历史主指标用**中位数**，不用平均数：同日有效年份只有 3–26 年，中位数更稳。
+- 下键的粗条是 Q1–Q3（一半日子），上键的「八成年份」是 P10–P90；
+  两种说法都在画面上用小字解释，不要求老人懂统计名词。
+- 「最接近哪一年」取同一天历史值里离现在最近的一年，是气候类比，不是预报。
+- 二级页是模态的：月度页按下回首页，按日页按上回首页；返回键也回首页，左右键忽略。
 
 ## 装到电视
 
@@ -52,7 +81,7 @@ export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
 ./build.sh
 ```
 
-输出 `seawater-tv.apk`（约 33 KB）。首次构建会自动生成 `keystore.jks`
+输出 `seawater-tv.apk`（约 77 KB，含压缩后的历史统计）。首次构建会自动生成 `keystore.jks`
 （密码在脚本里，仅供自用）；**以后升级要保留这个文件**，否则签名变了只能先卸载再装。
 
 依赖：JDK 17、Android SDK build-tools 34、`zip`、`keytool`。
@@ -60,7 +89,8 @@ export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
 ## 改界面
 
 界面不是 XML 布局，而是 `BoardView.java` 里按 1920×1080 设计坐标整屏 Canvas 绘制，
-运行时按屏宽等比缩放。设计稿 `design/proto_e2.html` 用同一套坐标，改完可以 1:1 对照。
+运行时按屏宽等比缩放。首页设计稿是 `design/proto_e2.html`，历史三页是
+`design/proto_history.html`（`?p=down` / `?p=up` / `?f=3`），都用同一套坐标，改完可以 1:1 对照。
 
 ```bash
 # 渲染设计稿为 1920×1080 PNG（?f=3 是聚焦「明天」的状态）
@@ -78,19 +108,27 @@ echo 192.168.1.50:5555 > .tv
 ./push.sh design/proto_e2.html
 ```
 
+历史页的预览图已放在 `design/proto_history_*.png`，用同样命令加 `?p=down` / `?p=up` 重渲染。
+
 详细版面、颜色、文案规则见 [`design/design-spec.md`](design/design-spec.md)。
 
 ## 数据
 
-| 用途 | 接口 |
+| 用途 | 来源 |
 |---|---|
-| 海温 | `marine-api.open-meteo.com/v1/marine`（`sea_surface_temperature`，past 2 天 + 未来 5 天） |
-| 气温 | `api.open-meteo.com/v1/forecast`（当前/体感/风、逐日最高/最低） |
+| 实时海温 | `marine-api.open-meteo.com/v1/marine`（`sea_surface_temperature`，past 2 天 + 未来 5 天） |
+| 实时气温 | `api.open-meteo.com/v1/forecast`（当前/体感/风、逐日最高/最低） |
+| 历史统计 | 本地 `app/res/raw/history_*.csv`（Copernicus L3S 1982–2026） |
 
-坐标 `36.0917, 120.4697`。免费、无需 API key。
+坐标 `36.0917, 120.4697`。实时接口免费、无需 API key。
 
-**海温是 Copernicus 海洋模式的日更新值，不是岸边实测水温。**
+**实时海温是海洋模式的日更新值，不是岸边实测水温。**
 模型格点落在浴场外海约 4 km，和岸边体感可能差 0.5–1°C。
+
+历史统计来自 Copernicus L3S 1982–2026 的日值：16,333 个日历日里 5,817 天有效（35.6%），
+同一天的有效年份中位数约 16 年（3–26 年）。它和实时 Open-Meteo marine 不是同一产品，
+上下键里的「往年」只作气候背景，不是同源实测对比。历史源文件放在未跟踪的 `dataOfhistory/`，
+由 `tools/build_history_res.py` 压成三个小 CSV 后放进 `app/res/raw/`；构建和运行都不依赖源目录。
 
 ## 目录
 
@@ -98,19 +136,25 @@ echo 192.168.1.50:5555 > .tv
 app/                     Android 工程（无 Gradle）
   AndroidManifest.xml
   res/                   图标、TV banner、字符串
+    raw/                 历史统计 CSV（daily / years / monthly）
   src/com/seawater/tv/
     MainActivity.java    生命周期、取数调度、按键
-    BoardView.java       整屏 Canvas 手绘
+    BoardView.java       整屏 Canvas 手绘（首页 + 两个历史页）
+    History.java         历史 CSV 解析 / 同日中位数 / 最接近年份
     Api.java             HTTP + JSON 解析
     Cache.java           SharedPreferences 缓存
     Snapshot.java        一屏所需的数据
+tools/
+  build_history_res.py   从 dataOfhistory/ 生成 res/raw 三个小 CSV
 build.sh                 aapt2 + javac + d8 + apksigner
 push.sh                  渲染设计稿并推到电视
 design/
   design-spec.md         版面 / 颜色 / 数据 / 行为规格
-  proto_e2.html          1920×1080 设计稿（1:1，?f=3 为非今天聚焦态）
-  proto_e2.png           设计稿渲染
+  proto_e2.html          首页设计稿（1:1，?f=3 为非今天聚焦态）
+  proto_history.html     历史页设计稿（?p=down / ?p=up）
+  proto_e2.png           首页渲染
   proto_focus.png        聚焦「明天」的渲染
+  proto_history_*.png    首页往年、单日、单日预报、全年月度渲染
 ```
 
 ## 已知取舍
@@ -118,6 +162,8 @@ design/
 - 固定刻度让全年可比，但夏季 1–2°C 的日变化在温度计上只占十几像素。
 - 右栏规则是「最高第一、最低最后」，大风天体感低于最低时，两条蓝色引线会交叉一次。
 - 海温是模型值，不是浴场水温计；追求实时实测需要另找数据源。
+- 历史只有 35.6% 的日历日有效，同日样本 3–26 年；「往年一般」是气候背景，不是保证。
+- 历史是 Copernicus L3S，实时是 Open-Meteo marine，两者不是同源产品；比较看位置，不看小数级差异。
 
 ## License
 
