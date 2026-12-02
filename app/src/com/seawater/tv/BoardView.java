@@ -12,6 +12,8 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.view.View;
 
+import java.util.Calendar;
+import java.util.Date;
 import java.util.Locale;
 
 /**
@@ -205,10 +207,37 @@ public class BoardView extends View {
         String clock = new java.text.SimpleDateFormat("HH:mm", Locale.US).format(new java.util.Date());
         text(canvas, clock, 1848 - wd - 24, 88, 50, tfBold, C_PLACE, 0, Paint.Align.RIGHT);
 
-        // 离线时用缓存数据，低调标一下，别让人以为是最新的
-        if (data != null && data.fromCache) {
-            text(canvas, "缓存数据", 1848, 132, 30, tfReg, C_DIM, 0, Paint.Align.RIGHT);
+        // 两个数据源各自最后成功获取的时间；用缓存时在对应行尾标「缓存」
+        if (data != null) {
+            String sea = "海水 " + fetchTime(data.seaFetchedAtMs)
+                    + (data.seaFromCache ? " · 缓存" : "");
+            String air = "气温 " + fetchTime(data.airFetchedAtMs)
+                    + (data.airFromCache ? " · 缓存" : "");
+            text(canvas, sea, 1848, 142, 26, tfReg, C_DIM, 0, Paint.Align.RIGHT);
+            text(canvas, air, 1848, 174, 26, tfReg, C_DIM, 0, Paint.Align.RIGHT);
         }
+    }
+
+    /** 最后获取时间：今天只显示时:分，昨天/更早补上日期。 */
+    private String fetchTime(long ms) {
+        if (ms <= 0) return "—";
+        Calendar now = Calendar.getInstance();
+        Calendar t = Calendar.getInstance();
+        t.setTimeInMillis(ms);
+        String hm = new java.text.SimpleDateFormat("HH:mm", Locale.US).format(new Date(ms));
+        if (t.get(Calendar.YEAR) != now.get(Calendar.YEAR)) {
+            return new java.text.SimpleDateFormat("yyyy年M月d日 HH:mm", Locale.CHINA).format(new Date(ms));
+        }
+        if (t.get(Calendar.DAY_OF_YEAR) != now.get(Calendar.DAY_OF_YEAR)) {
+            Calendar y = Calendar.getInstance();
+            y.add(Calendar.DAY_OF_YEAR, -1);
+            if (y.get(Calendar.YEAR) == t.get(Calendar.YEAR)
+                    && y.get(Calendar.DAY_OF_YEAR) == t.get(Calendar.DAY_OF_YEAR)) {
+                return "昨天 " + hm;
+            }
+            return new java.text.SimpleDateFormat("M月d日 HH:mm", Locale.CHINA).format(new Date(ms));
+        }
+        return hm;
     }
 
     private void drawTube(Canvas canvas) {

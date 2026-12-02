@@ -12,6 +12,7 @@ html, body {
 
 /* 严格竖向节奏：44 + 84 + 532 + 296 + 68 = 1024，留 56 余量 */
 .screen {
+  position: relative;
   width: 1920px; height: 1080px;
   padding: 44px 72px 0 72px;
   background:
@@ -30,6 +31,11 @@ html, body {
 .clockbox { display: flex; align-items: baseline; gap: 24px; }
 .clock { font-size: 50px; font-weight: 700; color: #d3e8fb; }
 .date  { font-size: 38px; font-weight: 500; color: #7896b2; }
+.fetched {
+  position: absolute; right: 72px; top: 126px; z-index: 10;
+  text-align: right; font-size: 26px; line-height: 32px;
+  font-weight: 400; color: #7f9db8;
+}
 
 /* ---------- 主区 ---------- */
 .main {

@@ -2,8 +2,10 @@ package com.seawater.tv;
 
 /** 一屏所需的全部数据。任何字段都允许为 null（= 暂无）。 */
 public class Snapshot {
-    public long fetchedAtMs;
-    public boolean fromCache;
+    public long seaFetchedAtMs;           // 海水数据最后成功获取时间；0 = 未知
+    public long airFetchedAtMs;           // 气温数据最后成功获取时间；0 = 未知
+    public boolean seaFromCache;
+    public boolean airFromCache;
 
     public Double seaNow;                 // 当前海水温度
     public String[] dayLabel = new String[8];   // 前天/昨天/今天/明天/后天/周X

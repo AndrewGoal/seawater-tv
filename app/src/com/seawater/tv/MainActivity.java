@@ -54,8 +54,10 @@ public class MainActivity extends Activity {
     }
 
     private Snapshot loadCache() {
-        if (!cache.hasUsable()) return null;
-        return Api.build(cache.marine(), cache.air(), cache.ts(), true);
+        String marine = cache.marine(), air = cache.air();
+        if (marine == null) return null;
+        return Api.build(marine, air, cache.marineTs(), cache.airTs(),
+                true, air != null);
     }
 
     private void refresh() {
@@ -65,17 +67,21 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override public void run() {
                 String marine = null, air = null;
+                long marineAt = 0, airAt = 0;
                 try { marine = Api.fetchMarine(); } catch (Exception ignored) { }
+                if (marine != null) marineAt = System.currentTimeMillis();
                 try { air = Api.fetchAir(); } catch (Exception ignored) { }
+                if (air != null) airAt = System.currentTimeMillis();
                 final String fm = marine, fa = air;
+                final long fmt = marineAt, fat = airAt;
                 runOnUiThread(new Runnable() {
-                    @Override public void run() { apply(fm, fa); }
+                    @Override public void run() { apply(fm, fa, fmt, fat); }
                 });
             }
         }, "fetch").start();
     }
 
-    private void apply(String marine, String air) {
+    private void apply(String marine, String air, long marineAt, long airAt) {
         loading = false;
         board.setRefreshing(false);
 
@@ -86,13 +92,16 @@ public class MainActivity extends Activity {
             return;
         }
 
-        long now = System.currentTimeMillis();
         String useMarine = marine != null ? marine : cache.marine();
         String useAir = air != null ? air : cache.air();
-        if (marine != null) cache.save(marine, air != null ? air : cache.air(), now);
+        long useMarineAt = marine != null ? marineAt : cache.marineTs();
+        long useAirAt = air != null ? airAt : cache.airTs();
+        if (marine != null) cache.saveMarine(marine, marineAt);
+        if (air != null) cache.saveAir(air, airAt);
 
-        boolean stale = marine == null || air == null;
-        board.setData(Api.build(useMarine, useAir, now, stale));
+        board.setData(Api.build(useMarine, useAir, useMarineAt, useAirAt,
+                marine == null && useMarine != null,
+                air == null && useAir != null));
     }
 
     @Override

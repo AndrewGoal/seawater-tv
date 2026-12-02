@@ -65,10 +65,14 @@ public class Api {
 
     static { DAY_FMT.setTimeZone(TZ); }
 
-    public static Snapshot build(String marineJson, String airJson, long fetchedAt, boolean fromCache) {
+    public static Snapshot build(String marineJson, String airJson,
+                                 long seaFetchedAt, long airFetchedAt,
+                                 boolean seaFromCache, boolean airFromCache) {
         Snapshot s = new Snapshot();
-        s.fetchedAtMs = fetchedAt;
-        s.fromCache = fromCache;
+        s.seaFetchedAtMs = seaFetchedAt;
+        s.airFetchedAtMs = airFetchedAt;
+        s.seaFromCache = seaFromCache;
+        s.airFromCache = airFromCache;
 
         try { parseMarine(s, marineJson); } catch (Exception ignored) { }
         try { parseAir(s, airJson); } catch (Exception ignored) { }
