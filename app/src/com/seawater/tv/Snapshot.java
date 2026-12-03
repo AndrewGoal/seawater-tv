@@ -10,6 +10,7 @@ public class Snapshot {
     public Double seaNow;                 // 当前海水温度
     public String[] dayLabel = new String[8];   // 前天/昨天/今天/明天/后天/周X
     public String[] dayDate = new String[8];    // 11月30日
+    public String[] dayIso = new String[8];     // 2026-11-30，给节气/农历定位用
     public Double[] dayValue = new Double[8];
     public String trendText = "";         // 在降温：5 天后约低 1.2°
 

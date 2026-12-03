@@ -14,6 +14,7 @@ public class MainActivity extends Activity {
     private BoardView board;
     private Cache cache;
     private History history;
+    private SolarTerm solarTerm;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean loading;
 
@@ -30,8 +31,10 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         cache = new Cache(this);
         history = new History(this);
+        solarTerm = new SolarTerm(this);
         board = new BoardView(this);
         board.setHistory(history);
+        board.setSolarTerm(solarTerm);
         setContentView(board);
         hideSystemUi();
     }

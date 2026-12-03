@@ -8,11 +8,9 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
@@ -103,24 +101,25 @@ public class Api {
         }
         if (byDay.isEmpty()) return;
 
-        List<String> dates = new ArrayList<>(byDay.keySet());
         String today = DAY_FMT.format(new Date());
-        int ti = dates.indexOf(today);
-        if (ti < 0) ti = Math.min(2, dates.size() - 1);
 
-        // 8 天窗口：今天前 2 天 ~ 今天后 5 天
+        // 8 天窗口按日历固定生成：今天前 2 天 ~ 今天后 5 天。
+        // 接口最后一天没有值时，标签和日期仍然要显示，只是温度写「暂无」。
+        Calendar base = Calendar.getInstance(TZ);
+        base.setTime(DAY_FMT.parse(today));
         for (int k = 0; k < 8; k++) {
-            int di = ti - 2 + k;
-            if (di < 0 || di >= dates.size()) { s.dayLabel[k] = ""; s.dayValue[k] = null; continue; }
-            String date = dates.get(di);
-            s.dayLabel[k] = label(ti, di, date);
+            Calendar d = (Calendar) base.clone();
+            d.add(Calendar.DAY_OF_MONTH, k - 2);
+            String date = DAY_FMT.format(d.getTime());
+            s.dayLabel[k] = label(2, k, date);
             s.dayDate[k] = monthDay(date);
+            s.dayIso[k] = date;
             s.dayValue[k] = dailyValue(byDay.get(date));
         }
 
         // 当前海温：今天当前小时的值，取不到就往前找
         int hourNow = Calendar.getInstance(TZ).get(Calendar.HOUR_OF_DAY);
-        Map<Integer, Double> todayMap = byDay.get(dates.get(Math.max(0, ti)));
+        Map<Integer, Double> todayMap = byDay.get(today);
         if (todayMap != null) {
             Double v = null;
             for (int h = hourNow; h >= 0; h--) {

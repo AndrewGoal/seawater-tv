@@ -45,6 +45,18 @@
   .row.felt .k { font-size: 40px; }
   .felt sub { font-size: 38px; font-style: normal; color: #7f9db8; margin-left: 18px; vertical-align: 4px; }
 
+  /* 右栏下方：节气 / 三九 / 三伏 */
+  .season { position: absolute; right: 72px; top: 544px; z-index: 10; text-align: right; line-height: 1.2; }
+  .season .lunar { font-size: 26px; font-weight: 500; color: #5f7f99; letter-spacing: 1px; }
+  .season .lunar b { font-size: 34px; font-weight: 700; color: #d3e8fb; margin-left: 10px; letter-spacing: 0; }
+  .season .term { font-size: 28px; font-weight: 500; color: #5f7f99; letter-spacing: 1px; }
+  .season .term b { font-size: 42px; font-weight: 700; color: #d3e8fb; margin-left: 10px; letter-spacing: 0; }
+  .season .dayscount { font-size: 30px; font-weight: 500; color: #7f9db8; margin-top: 8px; letter-spacing: 1px; }
+  .season .period { font-size: 26px; font-weight: 500; color: #7f9db8; margin-top: 8px; letter-spacing: 1px; }
+  .season .period b { font-size: 30px; font-weight: 700; margin-right: 8px; }
+  .season .period.cold b { color: #8fc7ff; }
+  .season .period.warm b { color: #ffb648; }
+
   /* 温度管 */
   .tube {
     position: absolute; left: 918px; width: 84px; z-index: 1;
@@ -170,6 +182,13 @@
     </div>
   </div>
 
+  <div class="season" id="season">
+    <div class="lunar">阴历 · <b id="seasonLunar">十月廿四</b></div>
+    <div class="term">节气 · <b id="seasonTerm">小雪</b></div>
+    <div class="dayscount" id="seasonDays">第11天 / 共15天</div>
+    <div class="period cold"><b>数九</b>未到</div>
+  </div>
+
   <div class="rule"></div>
 
   <div class="days">
@@ -268,6 +287,8 @@
     document.querySelector('#rowMin .v').textContent = D.min.toFixed(1) + '°';
     document.querySelectorAll('.daycell')[2].classList.remove('focused');
     document.querySelectorAll('.daycell')[3].classList.add('focused');
+    document.getElementById('seasonLunar').textContent = '十月廿五';
+    document.getElementById('seasonDays').textContent = '第12天 / 共15天';
   }
 
   document.querySelector('#rowMax  .v').style.color = css(ramp(1));
@@ -365,6 +386,7 @@
       median: 12.5650, q1: 12.0519, q3: 12.9588,
       p10: 11.9358, p90: 13.0800,
       min: 11.6850, max: 13.1033, years: 16,
+      minYear: 2013, maxYear: 2006,
       nearYear: 2006, nearVal: 13.1033
     },
     tomorrow: {
@@ -372,6 +394,7 @@
       median: 12.4392, q1: 11.6281, q3: 12.9150,
       p10: 11.3963, p90: 13.3850,
       min: 10.9475, max: 14.1800, years: 26,
+      minYear: 2009, maxYear: 2024,
       nearYear: 2023, nearVal: 13.2450
     }
   };
@@ -482,8 +505,10 @@
     g += `<line x1="${xMed}" y1="${tickTop}" x2="${xMed}" y2="${tickBot}" stroke="#d3e8fb" stroke-width="6" stroke-linecap="round"/>`;
     g += text(xMed, 456, `往年一般 ${fmt1(downH.median)}°`, 36, '#d3e8fb', 700);
 
-    g += text(xMin, 526, `往年最低 ${fmt1(downH.min)}°`, 30, '#8fb6d4', 500);
-    g += text(xMax, 526, `往年最高 ${fmt1(downH.max)}°`, 30, '#8fb6d4', 500);
+    g += text(xMin, 510, `最低${fmt1(downH.min)}°`, 30, '#8fb6d4', 500);
+    g += text(xMin, 548, `↑${downH.minYear}年`, 26, '#6f8fa8', 500);
+    g += text(xMax, 510, `最高${fmt1(downH.max)}°`, 30, '#8fb6d4', 500);
+    g += text(xMax, 548, `↑${downH.maxYear}年`, 26, '#6f8fa8', 500);
 
     g += text(padL, 596, '粗条是一半日子的范围 · 细线是往年最低到最高 · 白线是往年一般',
               28, '#6f8fa8', 400, 'start');

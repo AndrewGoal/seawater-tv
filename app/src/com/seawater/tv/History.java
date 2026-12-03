@@ -119,6 +119,30 @@ public class History {
         return list == null ? Collections.<YearValue>emptyList() : list;
     }
 
+    /** 同一日历日历史最低值对应的年份。 */
+    public YearValue minYear(int month, int day) {
+        return extreme(month, day, true);
+    }
+
+    /** 同一日历日历史最高值对应的年份。 */
+    public YearValue maxYear(int month, int day) {
+        return extreme(month, day, false);
+    }
+
+    private YearValue extreme(int month, int day, boolean min) {
+        List<YearValue> list = years(month, day);
+        if (list.isEmpty()) return null;
+        YearValue best = null;
+        for (YearValue y : list) {
+            if (best == null
+                    || (min ? y.value < best.value : y.value > best.value)
+                    || (Math.abs(y.value - best.value) <= 1e-9 && y.year > best.year)) {
+                best = y;
+            }
+        }
+        return best;
+    }
+
     /** 同一日历日里，历史值最接近 value 的那一年。 */
     public Closest closest(int month, int day, double value) {
         List<YearValue> list = years(month, day);

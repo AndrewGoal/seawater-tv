@@ -16,6 +16,7 @@ import android.view.View;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * 整屏手绘。所有坐标都按 1920x1080 设计稿写死，运行时按屏幕宽度等比缩放，
@@ -85,6 +86,7 @@ public class BoardView extends View {
 
     private Snapshot data;
     private History history;
+    private SolarTerm solarTerm;
     private int state = STATE_READY;
     private boolean refreshing = false;
     private int focus = 2;        // 0..7，2 = 今天
@@ -101,6 +103,11 @@ public class BoardView extends View {
 
     public void setHistory(History h) {
         history = h;
+        invalidate();
+    }
+
+    public void setSolarTerm(SolarTerm s) {
+        solarTerm = s;
         invalidate();
     }
 
@@ -137,6 +144,24 @@ public class BoardView extends View {
             }
         }
         return History.monthDay(focus - 2);
+    }
+
+    /** 焦点日的完整公历日期：2026-12-03 → {2026,12,3}。 */
+    private int[] focusDate() {
+        if (data != null && data.dayIso[focus] != null) {
+            String s = data.dayIso[focus];
+            if (s.length() >= 10) {
+                try {
+                    return new int[]{Integer.parseInt(s.substring(0, 4)),
+                            Integer.parseInt(s.substring(5, 7)),
+                            Integer.parseInt(s.substring(8, 10))};
+                } catch (Exception ignored) { }
+            }
+        }
+        Calendar c = Calendar.getInstance(TimeZone.getTimeZone("Asia/Shanghai"));
+        c.add(Calendar.DAY_OF_MONTH, focus - 2);
+        return new int[]{c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1,
+                c.get(Calendar.DAY_OF_MONTH)};
     }
 
     /** 今天的月份也优先用接口日期，跨零点/旧缓存时和 8 天窗口保持一致。 */
@@ -245,6 +270,7 @@ public class BoardView extends View {
         drawSea(canvas);
         drawHomeHistory(canvas);
         drawAirList(canvas);
+        drawSeasonInfo(canvas);
         drawDays(canvas);
 
         if (refreshing) drawSpinner(canvas, 1830f, 88f, 22f);
@@ -541,6 +567,78 @@ public class BoardView extends View {
         }
     }
 
+    /** 右栏空白处：阴历、节气、数九、三伏，全部跟着焦点日期走。 */
+    private void drawSeasonInfo(Canvas canvas) {
+        if (solarTerm == null) return;
+        int[] fd = focusDate();
+        SolarTerm.Info info = solarTerm.forDate(fd[0], fd[1], fd[2]);
+        if (info == null || info.term == null) return;
+
+        float right = 1848f;
+
+        // 阴历 · 冬月初三
+        String lunar = Lunar.of(fd[0], fd[1], fd[2]);
+        if (lunar != null) {
+            float labelW = width("阴历", 26, tfMed, 0.04f);
+            float sepW = width(" · ", 26, tfReg, 0);
+            float dateW = width(lunar, 34, tfBold, 0.02f);
+            float x = right - labelW - sepW - dateW;
+            text(canvas, "阴历", x, 560, 26, tfMed, C_HINT, 0.04f, Paint.Align.LEFT);
+            x += labelW;
+            text(canvas, " · ", x, 560, 26, tfReg, C_HINT, 0, Paint.Align.LEFT);
+            x += sepW;
+            text(canvas, lunar, x, 560, 34, tfBold, C_PLACE, 0.02f, Paint.Align.LEFT);
+        }
+
+        // 节气 · 小雪
+        float labelW = width("节气", 28, tfMed, 0.04f);
+        float sepW = width(" · ", 28, tfReg, 0);
+        float nameW = width(info.term.name, 42, tfBold, 0.02f);
+        float x = right - labelW - sepW - nameW;
+        text(canvas, "节气", x, 604, 28, tfMed, C_HINT, 0.04f, Paint.Align.LEFT);
+        x += labelW;
+        text(canvas, " · ", x, 604, 28, tfReg, C_HINT, 0, Paint.Align.LEFT);
+        x += sepW;
+        text(canvas, info.term.name, x, 604, 42, tfBold, C_PLACE, 0.02f, Paint.Align.LEFT);
+
+        // 第12天 / 共15天
+        drawRightText(canvas, "第" + info.term.day + "天 / 共" + info.term.total + "天",
+                right, 644, 30, tfMed, C_DIM);
+
+        if (info.period != null) {
+            int color = info.period.name.contains("伏") ? C_WARM : C_COLD;
+            drawPeriodLine(canvas, info.period, 680, color);
+        }
+    }
+
+    private void drawPeriodLine(Canvas canvas, SolarTerm.Period p, float cy, int color) {
+        boolean active = p.day > 0;
+        float labelW = width(p.name, 30, tfBold, 0.02f);
+        String detail = active ? " 第" + p.day + "天 / 共" + p.total + "天" : " 未到";
+        float detailW = width(detail, 26, tfMed, 0);
+        float x = 1848f - labelW - detailW;
+        text(canvas, p.name, x, cy, 30, tfBold, active ? color : C_HINT,
+                0.02f, Paint.Align.LEFT);
+        text(canvas, detail, x + labelW, cy, 26, tfMed,
+                active ? C_DIM : C_HINT, 0, Paint.Align.LEFT);
+    }
+
+    private void drawRightText(Canvas canvas, String s, float right, float cy,
+                               float size, Typeface tf, int color) {
+        float w = width(s, size, tf, 0);
+        text(canvas, s, right - w, cy, size, tf, color, 0, Paint.Align.LEFT);
+    }
+
+    /** 居中对齐，但左右不超出页面安全边距。 */
+    private void drawClampedLabel(Canvas canvas, String s, float centerX, float cy,
+                                  float size, int color) {
+        float w = width(s, size, tfMed, 0);
+        float x = centerX - w / 2f;
+        if (x < 72f) x = 72f;
+        if (x + w > 1848f) x = 1848f - w;
+        text(canvas, s, x, cy, size, tfMed, color, 0, Paint.Align.LEFT);
+    }
+
     /** 四行颜色：最高=最热色、最低=最冷色，当前/体感按其在今日区间里的位置插值。 */
     private int[] airColors() {
         Double max = data == null ? null : data.airMax;
@@ -631,7 +729,7 @@ public class BoardView extends View {
         Double v = seaOfFocus();
 
         drawDownLeft(canvas, h, v, md);
-        drawDownChart(canvas, h, v);
+        drawDownChart(canvas, h, v, md);
     }
 
     private void drawDownLeft(Canvas canvas, History.Day h, Double v, int[] md) {
@@ -712,7 +810,7 @@ public class BoardView extends View {
     }
 
     /** 当日历史：细线=最低~最高，粗条=Q1~Q3，白线=中位数，虚线=现在/预报。 */
-    private void drawDownChart(Canvas canvas, History.Day h, Double v) {
+    private void drawDownChart(Canvas canvas, History.Day h, Double v, int[] md) {
         if (h == null) return;
 
         final float DX = 630f, DY = 250f;
@@ -780,10 +878,16 @@ public class BoardView extends View {
         text(canvas, "往年一般 " + fmt1(h.median) + "°", xMed, DY + 456f,
                 36, tfBold, C_PLACE, 0, Paint.Align.CENTER);
 
-        text(canvas, "往年最低 " + fmt1(h.min) + "°", xMin, DY + 526f,
-                30, tfMed, C_DIM, 0, Paint.Align.CENTER);
-        text(canvas, "往年最高 " + fmt1(h.max) + "°", xMax, DY + 526f,
-                30, tfMed, C_DIM, 0, Paint.Align.CENTER);
+        History.YearValue minYear = history == null ? null : history.minYear(md[0], md[1]);
+        History.YearValue maxYear = history == null ? null : history.maxYear(md[0], md[1]);
+        drawClampedLabel(canvas, "最低" + fmt1(h.min) + "°", xMin, DY + 514f, 30, C_DIM);
+        if (minYear != null) {
+            drawClampedLabel(canvas, "↑" + minYear.year + "年", xMin, DY + 546f, 26, C_HINT);
+        }
+        drawClampedLabel(canvas, "最高" + fmt1(h.max) + "°", xMax, DY + 514f, 30, C_DIM);
+        if (maxYear != null) {
+            drawClampedLabel(canvas, "↑" + maxYear.year + "年", xMax, DY + 546f, 26, C_HINT);
+        }
 
         text(canvas, "粗条是一半日子的范围 · 细线是往年最低到最高 · 白线是往年一般",
                 left, DY + 596f, 28, tfReg, C_HINT, 0, Paint.Align.LEFT);
