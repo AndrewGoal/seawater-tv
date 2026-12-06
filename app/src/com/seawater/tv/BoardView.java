@@ -722,7 +722,7 @@ public class BoardView extends View {
         String date = (data != null && data.dayDate[focus] != null
                 && data.dayDate[focus].length() > 0) ? data.dayDate[focus] : "今天";
         text(canvas, date + " · 往年海水温度", 72, 170, 46, tfBold, C_PLACE, 0.04f, Paint.Align.LEFT);
-        text(canvas, "按上键回首页", 1848, 170, 28, tfReg, C_HINT, 0, Paint.Align.RIGHT);
+        text(canvas, "按上键回首页 · 左右键换天", 1848, 170, 28, tfReg, C_HINT, 0, Paint.Align.RIGHT);
 
         int[] md = monthDayOfFocus();
         History.Day h = history == null ? null : history.day(md[0], md[1]);
@@ -897,15 +897,26 @@ public class BoardView extends View {
     private void drawUpPage(Canvas canvas) {
         drawTopBar(canvas, false);
 
-        float tw = text(canvas, "全年海水温度", 72, 170, 46, tfBold, C_PLACE, 0.04f, Paint.Align.LEFT);
+        String date = (data != null && data.dayDate[focus] != null
+                && data.dayDate[focus].length() > 0) ? data.dayDate[focus] : "今天";
+        float tw = text(canvas, date + " · 全年海水温度", 72, 170, 46, tfBold, C_PLACE, 0.04f, Paint.Align.LEFT);
         text(canvas, "往年每月 · 现在的位置", 72 + tw + 18f, 172, 36, tfMed, C_DIM, 0, Paint.Align.LEFT);
-        text(canvas, "按下键回首页", 1848, 170, 28, tfReg, C_HINT, 0, Paint.Align.RIGHT);
+        text(canvas, "按下键回首页 · 左右键换天", 1848, 170, 28, tfReg, C_HINT, 0, Paint.Align.RIGHT);
 
-        int curMonth = monthOfToday();
+        int[] fmd = monthDayOfFocus();
+        int curMonth = fmd[0];
         History.Month hm = history == null ? null : history.month(curMonth);
-        Double now = data == null ? null : (data.seaNow != null ? data.seaNow : data.dayValue[2]);
+        Double now = seaOfFocus();
 
-        float lw = text(canvas, "现在海水", 72, 280, 38, tfMed, C_LABEL, 0.06f, Paint.Align.LEFT);
+        String seaLabel;
+        if (focus == 2) {
+            seaLabel = "现在海水 · 今天";
+        } else if (focus > 2) {
+            seaLabel = "预报海水 · " + (data != null ? data.dayLabel[focus] : "");
+        } else {
+            seaLabel = (data != null ? data.dayLabel[focus] : "") + "海水";
+        }
+        float lw = text(canvas, seaLabel, 72, 280, 38, tfMed, C_LABEL, 0.06f, Paint.Align.LEFT);
         if (data != null) {
             String t = "海水 " + fetchTime(data.seaFetchedAtMs)
                     + (data.seaFromCache ? " · 缓存" : "");
@@ -946,8 +957,8 @@ public class BoardView extends View {
             text(canvas, "八成年份在 " + fmt1(hm.p10) + "–" + fmt1(hm.p90) + "°",
                     72, 670, 28, tfReg, C_DIM, 0, Paint.Align.LEFT);
             if (now != null) {
-                String range = now > hm.p90 ? "现在高于这个范围"
-                        : now < hm.p10 ? "现在低于这个范围" : "现在就在这个范围里";
+                String range = now > hm.p90 ? "高于这个范围"
+                        : now < hm.p10 ? "低于这个范围" : "就在这个范围里";
                 text(canvas, range, 72, 706, 28, tfReg, C_DIM, 0, Paint.Align.LEFT);
             }
         }

@@ -137,11 +137,11 @@ public class MainActivity extends Activity {
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-            if (board.isHome()) board.moveFocus(-1);  // 左右键只在首页翻看 8 天
+            board.moveFocus(-1);  // 左右键在所有页面翻看 8 天
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            if (board.isHome()) board.moveFocus(1);
+            board.moveFocus(1);
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
