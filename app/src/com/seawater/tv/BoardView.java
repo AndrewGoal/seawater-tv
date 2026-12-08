@@ -567,7 +567,7 @@ public class BoardView extends View {
         }
     }
 
-    /** 右栏空白处：纵向大字的阴历日期和节气，下跟节气第几天；实际进入的数九/三伏高亮放大。 */
+    /** 右栏空白处：节气连同其日期进程整列竖排，阴历日期一列在其右侧；数九/三伏横排在下。 */
     private void drawSeasonInfo(Canvas canvas) {
         if (solarTerm == null) return;
         int[] fd = focusDate();
@@ -577,22 +577,22 @@ public class BoardView extends View {
         if (lunar == null) return;          // 老系统算不出农历，整块不画
 
         boolean todayTerm = info.term.day == 1;   // 当天就是节气：青色放大
-        float termSize = todayTerm ? 48f : 42f;
+        float termSize = todayTerm ? 48f : 46f;
         int termColor = todayTerm ? C_SEA : C_PLACE;
 
-        // 阴历日期：纵向大字（冬·月·廿·五），节气在其左侧一列；8 天格子从 y=845 起，整体上移
-        drawVerticalText(canvas, lunar, 1772f, 520f, 46f, tfBold, C_PLACE);
-        if (info.term.name.length() > 0) {
-            drawVerticalText(canvas, info.term.name, 1676f, 520f, termSize, tfBold, termColor);
-        }
+        // 节气：名字与日期进程（第X/共Y天）整列竖排，右上空处整体上移
+        drawVerticalText(canvas, info.term.name, 1690f, 420f, termSize, tfBold, termColor);
+        drawVerticalText(canvas, "第", 1690f, 520f, 30f, tfMed, C_SUB);
+        text(canvas, info.term.day + "/" + info.term.total, 1690f, 560f, 30f,
+                tfMed, C_SUB, 0, Paint.Align.CENTER);   // 「2/15」整串居中，不拆字
+        drawVerticalText(canvas, "天", 1690f, 600f, 30f, tfMed, C_SUB);
 
-        // 第12天 / 共15天（操作提示行在 y≈800，节气块整体保持在它上方）
-        drawRightText(canvas, "第" + info.term.day + "天 / 共" + info.term.total + "天",
-                1848f, 712, 30, tfMed, C_DIM);
+        // 阴历日期：纵向大字，与节气同高起排
+        drawVerticalText(canvas, lunar, 1805f, 420f, 46f, tfBold, C_PLACE);
 
         if (info.period != null) {
             int color = info.period.name.contains("伏") ? C_WARM : C_COLD;
-            drawPeriodLine(canvas, info.period, 756, color);
+            drawPeriodLine(canvas, info.period, 690, color);
         }
     }
 
@@ -618,12 +618,6 @@ public class BoardView extends View {
                 active ? color : C_HINT, 0.02f, Paint.Align.LEFT);
         text(canvas, detail, x + labelW, cy, detailSize, tfMed,
                 active ? color : C_HINT, 0, Paint.Align.LEFT);
-    }
-
-    private void drawRightText(Canvas canvas, String s, float right, float cy,
-                               float size, Typeface tf, int color) {
-        float w = width(s, size, tf, 0);
-        text(canvas, s, right - w, cy, size, tf, color, 0, Paint.Align.LEFT);
     }
 
     /** 居中对齐，但左右不超出页面安全边距。 */
