@@ -567,60 +567,57 @@ public class BoardView extends View {
         }
     }
 
-    /** 右栏空白处：阴历、节气、数九、三伏，全部跟着焦点日期走。 */
+    /** 右栏空白处：纵向大字的阴历日期和节气，下跟节气第几天；实际进入的数九/三伏高亮放大。 */
     private void drawSeasonInfo(Canvas canvas) {
         if (solarTerm == null) return;
         int[] fd = focusDate();
         SolarTerm.Info info = solarTerm.forDate(fd[0], fd[1], fd[2]);
         if (info == null || info.term == null) return;
-
-        float right = 1848f;
-
-        // 阴历 · 冬月初三
         String lunar = Lunar.of(fd[0], fd[1], fd[2]);
-        if (lunar != null) {
-            float labelW = width("阴历", 26, tfMed, 0.04f);
-            float sepW = width(" · ", 26, tfReg, 0);
-            float dateW = width(lunar, 34, tfBold, 0.02f);
-            float x = right - labelW - sepW - dateW;
-            text(canvas, "阴历", x, 560, 26, tfMed, C_HINT, 0.04f, Paint.Align.LEFT);
-            x += labelW;
-            text(canvas, " · ", x, 560, 26, tfReg, C_HINT, 0, Paint.Align.LEFT);
-            x += sepW;
-            text(canvas, lunar, x, 560, 34, tfBold, C_PLACE, 0.02f, Paint.Align.LEFT);
+        if (lunar == null) return;          // 老系统算不出农历，整块不画
+
+        boolean todayTerm = info.term.day == 1;   // 当天就是节气：青色放大
+        float termSize = todayTerm ? 48f : 42f;
+        int termColor = todayTerm ? C_SEA : C_PLACE;
+
+        // 阴历日期：纵向大字（冬·月·廿·五），节气在其左侧一列；8 天格子从 y=845 起，整体上移
+        drawVerticalText(canvas, lunar, 1772f, 520f, 46f, tfBold, C_PLACE);
+        if (info.term.name.length() > 0) {
+            drawVerticalText(canvas, info.term.name, 1676f, 520f, termSize, tfBold, termColor);
         }
 
-        // 节气 · 小雪
-        float labelW = width("节气", 28, tfMed, 0.04f);
-        float sepW = width(" · ", 28, tfReg, 0);
-        float nameW = width(info.term.name, 42, tfBold, 0.02f);
-        float x = right - labelW - sepW - nameW;
-        text(canvas, "节气", x, 604, 28, tfMed, C_HINT, 0.04f, Paint.Align.LEFT);
-        x += labelW;
-        text(canvas, " · ", x, 604, 28, tfReg, C_HINT, 0, Paint.Align.LEFT);
-        x += sepW;
-        text(canvas, info.term.name, x, 604, 42, tfBold, C_PLACE, 0.02f, Paint.Align.LEFT);
-
-        // 第12天 / 共15天
+        // 第12天 / 共15天（操作提示行在 y≈800，节气块整体保持在它上方）
         drawRightText(canvas, "第" + info.term.day + "天 / 共" + info.term.total + "天",
-                right, 644, 30, tfMed, C_DIM);
+                1848f, 712, 30, tfMed, C_DIM);
 
         if (info.period != null) {
             int color = info.period.name.contains("伏") ? C_WARM : C_COLD;
-            drawPeriodLine(canvas, info.period, 680, color);
+            drawPeriodLine(canvas, info.period, 756, color);
+        }
+    }
+
+    /** 纵向大字：每字一列，从上往下排，行距按字号 1.25 倍。 */
+    private void drawVerticalText(Canvas canvas, String s, float x, float topY,
+                                  float size, Typeface tf, int color) {
+        for (int i = 0; i < s.length(); i++) {
+            text(canvas, String.valueOf(s.charAt(i)), x, topY + i * size * 1.25f,
+                    size, tf, color, 0, Paint.Align.CENTER);
         }
     }
 
     private void drawPeriodLine(Canvas canvas, SolarTerm.Period p, float cy, int color) {
         boolean active = p.day > 0;
-        float labelW = width(p.name, 30, tfBold, 0.02f);
+        // 实际进入时段：彩色高亮 + 字号放大；未到：灰色
+        float nameSize = active ? 42f : 32f;
+        float detailSize = active ? 34f : 26f;
+        float labelW = width(p.name, nameSize, tfBold, 0.02f);
         String detail = active ? " 第" + p.day + "天 / 共" + p.total + "天" : " 未到";
-        float detailW = width(detail, 26, tfMed, 0);
+        float detailW = width(detail, detailSize, tfMed, 0);
         float x = 1848f - labelW - detailW;
-        text(canvas, p.name, x, cy, 30, tfBold, active ? color : C_HINT,
-                0.02f, Paint.Align.LEFT);
-        text(canvas, detail, x + labelW, cy, 26, tfMed,
-                active ? C_DIM : C_HINT, 0, Paint.Align.LEFT);
+        text(canvas, p.name, x, cy, nameSize, tfBold,
+                active ? color : C_HINT, 0.02f, Paint.Align.LEFT);
+        text(canvas, detail, x + labelW, cy, detailSize, tfMed,
+                active ? color : C_HINT, 0, Paint.Align.LEFT);
     }
 
     private void drawRightText(Canvas canvas, String s, float right, float cy,
@@ -676,7 +673,7 @@ public class BoardView extends View {
             text(canvas, data.trendText, 72 + tw + 18, DAY_TITLE_CY + 2, 34, tfMed,
                     C_MUTED, 0, Paint.Align.LEFT);
         }
-        text(canvas, "左右键 选日期 · 上下键 历史 · 确认键 刷新 · 返回 退出",
+        text(canvas, "【◀▶】选日期 ·【▲▼】历史 ·【确认】刷新 ·【返回】退出",
                 1848, DAY_TITLE_CY, 28, tfReg, C_HINT, 0, Paint.Align.RIGHT);
 
         for (int i = 0; i < 8; i++) {
@@ -722,7 +719,7 @@ public class BoardView extends View {
         String date = (data != null && data.dayDate[focus] != null
                 && data.dayDate[focus].length() > 0) ? data.dayDate[focus] : "今天";
         text(canvas, date + " · 往年海水温度", 72, 170, 46, tfBold, C_PLACE, 0.04f, Paint.Align.LEFT);
-        text(canvas, "按上键回首页 · 左右键换天", 1848, 170, 28, tfReg, C_HINT, 0, Paint.Align.RIGHT);
+        text(canvas, "【▲】回首页 ·【◀▶】换天", 1848, 170, 28, tfReg, C_HINT, 0, Paint.Align.RIGHT);
 
         int[] md = monthDayOfFocus();
         History.Day h = history == null ? null : history.day(md[0], md[1]);
@@ -901,7 +898,7 @@ public class BoardView extends View {
                 && data.dayDate[focus].length() > 0) ? data.dayDate[focus] : "今天";
         float tw = text(canvas, date + " · 全年海水温度", 72, 170, 46, tfBold, C_PLACE, 0.04f, Paint.Align.LEFT);
         text(canvas, "往年每月 · 现在的位置", 72 + tw + 18f, 172, 36, tfMed, C_DIM, 0, Paint.Align.LEFT);
-        text(canvas, "按下键回首页 · 左右键换天", 1848, 170, 28, tfReg, C_HINT, 0, Paint.Align.RIGHT);
+        text(canvas, "【▼】回首页 ·【◀▶】换天", 1848, 170, 28, tfReg, C_HINT, 0, Paint.Align.RIGHT);
 
         int[] fmd = monthDayOfFocus();
         int curMonth = fmd[0];
