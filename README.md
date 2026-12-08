@@ -31,7 +31,7 @@
 当前、体感、结论条都收起来，避免把今天的数据安到别的日子上；「今天」始终保留亮底和字样。
 某一天接口没数据时，8 天格仍然显示星期和「暂无」，焦点页标题也显示那天的日期。
 
-![聚焦明天](design/proto_focus.png)
+![聚焦明天](design/proto_history_focus.png)
 
 ## 历史海水（上下键）
 
@@ -121,26 +121,28 @@ export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
 ## 改界面
 
 界面不是 XML 布局，而是 `BoardView.java` 里按 1920×1080 设计坐标整屏 Canvas 绘制，
-运行时按屏宽等比缩放。首页设计稿是 `design/proto_e2.html`，历史三页是
-`design/proto_history.html`（`?p=down` / `?p=up` / `?f=3`），都用同一套坐标，改完可以 1:1 对照。
+运行时按屏宽等比缩放。首页和历史三页都在 `design/proto_history.html`
+（首页直接打开，`?p=down` / `?p=up`，`?f=3` 聚焦「明天」），都用同一套坐标，
+改完可以 1:1 对照；`design/proto_e2.html` 是最早一版首页稿，保留作对照。
 
 ```bash
 # 渲染设计稿为 1920×1080 PNG（?f=3 是聚焦「明天」的状态）
 chromium --headless=new --disable-gpu --hide-scrollbars \
   --force-device-scale-factor=1 --window-size=1920,1080 \
-  --screenshot=design/proto_e2.png --virtual-time-budget=1500 \
-  "file://$PWD/design/proto_e2.html"
+  --screenshot=design/proto_history_home.png --virtual-time-budget=1500 \
+  "file://$PWD/design/proto_history.html"
 chromium --headless=new --disable-gpu --hide-scrollbars \
   --force-device-scale-factor=1 --window-size=1920,1080 \
-  --screenshot=design/proto_focus.png --virtual-time-budget=1500 \
-  "file://$PWD/design/proto_e2.html?f=3"
+  --screenshot=design/proto_history_focus.png --virtual-time-budget=1500 \
+  "file://$PWD/design/proto_history.html?f=3"
 
 # 或者直接推到电视上看（需要先写电视地址）
 echo 192.168.1.50:5555 > .tv
-./push.sh design/proto_e2.html
+./push.sh
 ```
 
-历史页的预览图已放在 `design/proto_history_*.png`，用同样命令加 `?p=down` / `?p=up` 重渲染。
+历史页的预览图已放在 `design/proto_history_*.png`，用同样命令加 `?p=down` / `?p=up`
+重渲染；`?p=down&f=3` 是单日页聚焦「明天」的状态。
 
 详细版面、颜色、文案规则见 [`design/design-spec.md`](design/design-spec.md)。
 
@@ -191,11 +193,11 @@ build.sh                 aapt2 + javac + d8 + apksigner
 push.sh                  渲染设计稿并推到电视
 design/
   design-spec.md         版面 / 颜色 / 数据 / 行为规格
-  proto_e2.html          首页设计稿（1:1，?f=3 为非今天聚焦态）
-  proto_history.html     历史页设计稿（?p=down / ?p=up）
-  proto_e2.png           首页渲染
-  proto_focus.png        聚焦「明天」的渲染
-  proto_history_*.png    首页往年、单日、单日预报、全年月度渲染
+  proto_history.html     首页 + 历史页设计稿（?p=down / ?p=up / ?f=3）
+  proto_e2.html          最早一版首页稿（保留对照）
+  proto_history_*.png    首页、聚焦明天、单日、单日预报、全年月度渲染
+  proto_e2.png           早期首页渲染（保留）
+  proto_focus.png        早期聚焦「明天」渲染（保留）
 ```
 
 ## 已知取舍

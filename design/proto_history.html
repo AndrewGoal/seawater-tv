@@ -45,17 +45,25 @@
   .row.felt .k { font-size: 40px; }
   .felt sub { font-size: 38px; font-style: normal; color: #7f9db8; margin-left: 18px; vertical-align: 4px; }
 
-  /* 右栏下方：节气 / 三九 / 三伏 */
-  .season { position: absolute; right: 72px; top: 544px; z-index: 10; text-align: right; line-height: 1.2; }
-  .season .lunar { font-size: 26px; font-weight: 500; color: #5f7f99; letter-spacing: 1px; }
-  .season .lunar b { font-size: 34px; font-weight: 700; color: #d3e8fb; margin-left: 10px; letter-spacing: 0; }
-  .season .term { font-size: 28px; font-weight: 500; color: #5f7f99; letter-spacing: 1px; }
-  .season .term b { font-size: 42px; font-weight: 700; color: #d3e8fb; margin-left: 10px; letter-spacing: 0; }
-  .season .dayscount { font-size: 30px; font-weight: 500; color: #7f9db8; margin-top: 8px; letter-spacing: 1px; }
-  .season .period { font-size: 26px; font-weight: 500; color: #7f9db8; margin-top: 8px; letter-spacing: 1px; }
-  .season .period b { font-size: 30px; font-weight: 700; margin-right: 8px; }
-  .season .period.cold b { color: #8fc7ff; }
-  .season .period.warm b { color: #ffb648; }
+  /* 右栏空白处：节气与阴历各一列竖排，数九/三伏横排在最下 */
+  .season { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+  .season .vcol { position: absolute; width: 60px; text-align: center; }
+  .season .vcol span { display: block; }
+  .season .term { left: 1660px; top: 391.25px; font-size: 46px; font-weight: 700; color: #d3e8fb; }
+  .season .term span { height: 57.5px; line-height: 57.5px; }
+  .season .term.today { top: 390px; font-size: 48px; color: #6fd3ff; }
+  .season .term.today span { height: 60px; line-height: 60px; }
+  .season .lunar { left: 1775px; top: 391.25px; font-size: 46px; font-weight: 700; color: #d3e8fb; }
+  .season .lunar span { height: 57.5px; line-height: 57.5px; }
+  .season .dayscount { left: 1660px; top: 500px; font-size: 30px; font-weight: 500; color: #7f9db8; }
+  .season .dayscount span { line-height: 40px; }
+  .season .period { position: absolute; right: 72px; top: 674px; white-space: nowrap;
+                    font-size: 26px; font-weight: 500; color: #5f7f99; }
+  .season .period b { font-size: 32px; font-weight: 700; margin-right: 5px; }
+  .season .period.active { font-size: 34px; }
+  .season .period.active b { font-size: 42px; }
+  .season .period.cold.active b { color: #8fc7ff; }
+  .season .period.warm.active b { color: #ffb648; }
 
   /* 温度管 */
   .tube {
@@ -183,10 +191,10 @@
   </div>
 
   <div class="season" id="season">
-    <div class="lunar">阴历 · <b id="seasonLunar">十月廿四</b></div>
-    <div class="term">节气 · <b id="seasonTerm">小雪</b></div>
-    <div class="dayscount" id="seasonDays">第11天 / 共15天</div>
-    <div class="period cold"><b>数九</b>未到</div>
+    <div class="vcol term" id="seasonTerm"></div>
+    <div class="vcol lunar" id="seasonLunar"></div>
+    <div class="vcol dayscount" id="seasonDays"></div>
+    <div class="period cold" id="seasonPeriod"><b>数九</b>未到</div>
   </div>
 
   <div class="rule"></div>
@@ -215,7 +223,7 @@
 
   <div class="page-head">
     <div class="page-title"><span id="downDate">12月2日</span> · 往年海水温度</div>
-    <div class="page-hint">【▲】回首页</div>
+    <div class="page-hint">【▲】回首页 ·【◀▶】换天</div>
   </div>
 
   <div class="down-left">
@@ -237,13 +245,13 @@
   </div>
 
   <div class="page-head">
-    <div class="page-title">全年海水温度<small>往年每月 · 现在的位置</small></div>
-    <div class="page-hint">【▼】回首页</div>
+    <div class="page-title"><span id="upDate">12月2日</span> · 全年海水温度<small>往年每月 · 现在的位置</small></div>
+    <div class="page-hint">【▼】回首页 ·【◀▶】换天</div>
   </div>
 
   <div class="up-left">
-    <div class="up-label">现在海水<span class="page-fetched">海水 18:13</span></div>
-    <div class="up-val"><span class="n">13.7</span><span class="u">°C</span></div>
+    <div class="up-label"><span id="upLabel">现在海水 · 今天</span><span class="page-fetched">海水 18:13</span></div>
+    <div class="up-val"><span class="n" id="upVal">13.7</span><span class="u">°C</span></div>
     <div class="up-badge" id="upBadge">比往年 12 月暖 3.9°</div>
     <div class="up-div"></div>
     <div class="up-month" id="upMonth">往年 12 月一般</div>
@@ -278,6 +286,18 @@
   const css = (rgb, a = 1) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
   const tOf = v => (v - D.min) / (D.max - D.min);
 
+  /* 节气 / 阴历：每字一列竖排；日期进程 第 / X/Y / 天 三行 */
+  const fillVertical = (el, s) => {
+    el.innerHTML = [...s].map(ch => `<span>${ch}</span>`).join('');
+  };
+  const setDays = (day, total) => {
+    document.getElementById('seasonDays').innerHTML =
+      `<span>第</span><span>${day}/${total}</span><span>天</span>`;
+  };
+  fillVertical(document.getElementById('seasonTerm'), '小雪');
+  fillVertical(document.getElementById('seasonLunar'), '十月廿四');
+  setDays(11, 15);
+
   if (FOCUS) {
     document.body.classList.add('focus');
     document.getElementById('seaSuffix').textContent = '· 明天';
@@ -287,8 +307,12 @@
     document.querySelector('#rowMin .v').textContent = D.min.toFixed(1) + '°';
     document.querySelectorAll('.daycell')[2].classList.remove('focused');
     document.querySelectorAll('.daycell')[3].classList.add('focused');
-    document.getElementById('seasonLunar').textContent = '十月廿五';
-    document.getElementById('seasonDays').textContent = '第12天 / 共15天';
+    fillVertical(document.getElementById('seasonLunar'), '十月廿五');
+    setDays(12, 15);
+    document.getElementById('upDate').textContent = '12月3日';
+    document.getElementById('upLabel').textContent = '预报海水 · 明天';
+    document.getElementById('upVal').textContent = D.sea.toFixed(1);
+    document.getElementById('upBadge').textContent = '比往年 12 月暖 ' + (D.sea - 9.8).toFixed(1) + '°';
   }
 
   document.querySelector('#rowMax  .v').style.color = css(ramp(1));
@@ -530,7 +554,7 @@
     { m: 11, med: 15.9017, p10: 13.2823, p90: 18.1965 },
     { m: 12, med: 9.8425,  p10: 7.4968,  p90: 12.4093 }
   ];
-  const NOW = 13.7;
+  const NOW = D.sea;
   const CUR_M = 12;
   const curMonth = MONTH[CUR_M - 1];
   const upDiff = NOW - curMonth.med;
@@ -554,9 +578,9 @@
   const belowP10 = NOW < curMonth.p10;
   document.getElementById('upRange').innerHTML =
     `八成年份在 ${fmt1(curMonth.p10)}–${fmt1(curMonth.p90)}°<br>` +
-    (aboveP90 ? '现在高于这个范围'
-      : belowP10 ? '现在低于这个范围'
-      : '现在就在这个范围里');
+    (aboveP90 ? '高于这个范围'
+      : belowP10 ? '低于这个范围'
+      : '就在这个范围里');
 
   (function drawUp() {
     const s = document.getElementById('upSvg');

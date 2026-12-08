@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # 渲染 HTML 设计稿并推到电视盒子上全屏显示
-# 用法: ./push.sh [design/proto_e2.html]
+# 用法: ./push.sh [design/proto_history.html]
 # 电视地址: echo 192.168.1.50:5555 > .tv   或  export TV=192.168.1.50:5555
 set -euo pipefail
 cd "$(dirname "$0")"
 
-FILE="${1:-design/proto_e2.html}"
+FILE="${1:-design/proto_history.html}"
 NAME="${FILE%.html}"
 PNG="$NAME.png"
 
